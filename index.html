@@ -1,0 +1,1919 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>抓大鹅</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#fff3f6;
+    --bg2:#e8f8ef;
+    --ink:#5b3a44;
+    --ink-soft:#9a7280;
+    --card:#fffdfb;
+    --board:#ffeef3;
+    --board-dot:#ffd9e4;
+    --pink:#ff8fab;
+    --pink-deep:#f2608a;
+    --mint:#57c99a;
+    --mint-deep:#2ea97c;
+    --cream:#fff8ec;
+    --tray:#8a5a44;
+    --tray-in:#6f4633;
+    --slot:#7c5040;
+    --shadow:rgba(190,110,135,.28);
+    --tile-edge:#f3d9de;
+    --chip:#ffffff;
+    --overlay:rgba(91,42,58,.45);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#241a20;
+      --bg2:#16241e;
+      --ink:#ffe9ef;
+      --ink-soft:#c9a3ae;
+      --card:#33232b;
+      --board:#3a2831;
+      --board-dot:#4c3540;
+      --pink:#ff8fab;
+      --pink-deep:#ff7ba0;
+      --mint:#5fd3a5;
+      --mint-deep:#3ec08d;
+      --cream:#3a2c26;
+      --tray:#5d3d2e;
+      --tray-in:#4a2f22;
+      --slot:#54382a;
+      --shadow:rgba(0,0,0,.45);
+      --tile-edge:#e8ccd2;
+      --chip:#3d2a33;
+      --overlay:rgba(10,5,8,.62);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",ui-rounded,system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(560px 380px at 12% -60px, var(--bg2), transparent 70%),
+      radial-gradient(620px 420px at 105% 8%, #ffe3ec55, transparent 70%),
+      var(--bg);
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    overflow-x:hidden;
+    user-select:none;
+    -webkit-user-select:none;
+  }
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;min-height:2rem}
+  svg{display:block;max-width:100%}
+  .wrap{max-width:480px;margin:0 auto;padding:12px 14px 26px}
+
+  /* ---------- top ---------- */
+  .topbar{display:flex;align-items:center;gap:8px}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--chip);border:2px solid var(--board-dot);
+    border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;
+    box-shadow:0 3px 0 var(--shadow);min-height:36px;
+  }
+  .pill .dot{width:9px;height:9px;border-radius:50%;background:var(--mint)}
+  .spacer{flex:1}
+  .icon-btn{
+    width:40px;height:40px;border-radius:50%;background:var(--chip);
+    border:2px solid var(--board-dot);box-shadow:0 3px 0 var(--shadow);
+    display:grid;place-items:center;font-size:18px;flex:none;
+  }
+  .icon-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shadow)}
+
+  /* ---------- goose scene: the goose is the star, standing by the pot ---------- */
+  .goose-scene{
+    position:relative;margin-top:10px;border-radius:28px;padding:12px 14px 14px;
+    background:
+      radial-gradient(300px 150px at 18% 0%, #ffffffb8, transparent 70%),
+      linear-gradient(180deg,#dff3ff 0%,#eafaf0 58%,#cdeecf 100%);
+    border:2px solid var(--board-dot);box-shadow:0 6px 0 var(--shadow);overflow:hidden;
+  }
+  @media (prefers-color-scheme: dark){
+    .goose-scene{background:radial-gradient(300px 150px at 18% 0%,#ffffff22,transparent 70%),linear-gradient(180deg,#20333f,#1d3329 70%,#24402f)}
+  }
+  .goose-scene::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:26px;pointer-events:none;
+    background:
+      radial-gradient(70px 26px at 10% 115%, #8fd8ab 62%, transparent 63%),
+      radial-gradient(90px 30px at 42% 120%, #7ccf9e 62%, transparent 63%),
+      radial-gradient(80px 28px at 78% 115%, #8fd8ab 62%, transparent 63%);
+    opacity:.85;
+  }
+  .scene-top{position:relative;z-index:1;display:grid;grid-template-columns:148px minmax(0,1fr);gap:8px;align-items:end}
+  .scene-goose{position:relative;text-align:center;padding-top:42px}
+  #heroGoose{width:148px;margin:0 auto;transform-origin:50% 92%}
+  #heroGoose svg{width:100%;height:auto;display:block;animation:bob 2.6s ease-in-out infinite}
+  #heroGoose.away{opacity:.16;filter:grayscale(.7)}
+  #heroGoose.peck{animation:peck .62s ease-in-out}
+  #heroGoose.shake{animation:gooseShake .55s ease-in-out}
+  #heroGoose.hop{animation:gooseHop .6s cubic-bezier(.2,1.6,.4,1)}
+  #heroGoose.lunge{animation:gooseLunge .7s ease-in-out}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-5px) rotate(1.2deg)}}
+  @keyframes peck{0%,100%{transform:rotate(0) translate(0,0)}30%{transform:rotate(11deg) translate(16px,10px)}55%{transform:rotate(13deg) translate(19px,13px)}75%{transform:rotate(4deg) translate(6px,3px)}}
+  @keyframes gooseShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-7deg) translateX(-5px)}45%{transform:rotate(6deg) translateX(5px)}70%{transform:rotate(-5deg) translateX(-3px)}}
+  @keyframes gooseHop{0%,100%{transform:translateY(0)}40%{transform:translateY(-20px) rotate(-3deg)}70%{transform:translateY(2px) scale(1.04,.94)}}
+  @keyframes gooseLunge{0%,100%{transform:translate(0,0) rotate(0)}35%{transform:translate(26px,16px) rotate(13deg)}60%{transform:translate(20px,10px) rotate(9deg)}}
+  .goose-name{
+    display:inline-block;margin-top:2px;background:#ffffffd9;color:#7a4a35;border:2px solid #f0cfae;
+    border-radius:999px;padding:3px 11px;font-size:12px;font-weight:900;box-shadow:0 2px 0 rgba(160,100,60,.3);
+  }
+  .bubble{
+    position:absolute;top:0;left:34px;z-index:3;max-width:182px;
+    background:var(--card);border:2px solid var(--board-dot);border-radius:14px;
+    padding:6px 10px;font-size:12.5px;font-weight:800;line-height:1.4;text-align:left;
+    box-shadow:0 3px 0 var(--shadow);
+  }
+  .bubble::after{
+    content:"";position:absolute;left:16px;bottom:-7px;width:10px;height:10px;
+    background:var(--card);border-right:2px solid var(--board-dot);border-bottom:2px solid var(--board-dot);
+    transform:rotate(45deg);
+  }
+  .scene-info{padding-bottom:4px;min-width:0}
+  h1{
+    font-family:"ZCOOL KuaiLe","PingFang SC",sans-serif;
+    font-size:clamp(26px,7.4vw,34px);line-height:1.2;margin:0;font-weight:400;letter-spacing:.02em;
+  }
+  h1 .hl{color:var(--pink-deep)}
+  .rule{margin:7px 0 0;font-size:13px;line-height:1.6;color:var(--ink-soft);font-weight:600}
+  .rule b{color:var(--ink)}
+  .satiety-box{
+    position:relative;z-index:1;margin-top:10px;background:#ffffffd9;border:2px solid #f0cfae;
+    border-radius:18px;padding:9px 12px 10px;box-shadow:0 3px 0 rgba(160,100,60,.28);color:#6b4232;
+  }
+  @media (prefers-color-scheme: dark){ .satiety-box{background:#33261ee0;color:#ffe3c2} }
+  .satiety-row{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:14px;gap:8px}
+  .satiety-row .num{font-family:"ZCOOL KuaiLe",sans-serif;font-size:18px;color:#e07b2a}
+  .satiety-bar{height:16px;border-radius:999px;background:#f3e2cf;border:2px solid #e8c9a8;margin-top:6px;overflow:hidden}
+  .satiety-bar i{
+    display:block;height:100%;width:0;border-radius:999px;transition:width .45s cubic-bezier(.2,1.2,.4,1);
+    background:repeating-linear-gradient(45deg,#ffb703 0 12px,#ffc94d 12px 24px);
+  }
+  .satiety-bar.full i{background:repeating-linear-gradient(45deg,#57c99a 0 12px,#7fe0b6 12px 24px)}
+  .craving{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:13px;font-weight:800}
+  .craving .cicon{width:30px;height:30px;flex:none;background:#fff;border:2px solid #f0cfae;border-radius:10px;padding:2px}
+  .craving .cicon svg{width:100%;height:auto}
+  .craving .bonus{color:#e07b2a}
+
+  /* ---------- level select ---------- */
+  .levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+  .lv-btn{
+    min-width:0;min-height:46px;border-radius:16px;
+    background:var(--chip);border:2px solid var(--board-dot);
+    box-shadow:0 3px 0 var(--shadow);padding:6px 2px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  }
+  .lv-btn .n{font-family:"ZCOOL KuaiLe",sans-serif;font-size:17px;line-height:1}
+  .lv-btn .t{font-size:11px;color:var(--ink-soft);font-weight:700}
+  .lv-btn.on{background:linear-gradient(180deg,#ffb3c6,var(--pink));border-color:var(--pink-deep);color:#fff}
+  .lv-btn.on .t{color:#ffe3ec}
+  .lv-btn.daily{grid-column:1/-1;min-height:42px;flex-direction:row;gap:10px;background:linear-gradient(180deg,#b8ecd4,#8fe0bd);border-color:var(--mint-deep);color:#14563c}
+  .lv-btn.daily .t{color:#2c7a58}
+  .lv-btn.daily.on{background:linear-gradient(180deg,#6fd8ab,var(--mint));color:#fff}
+  .lv-btn.daily.on .t{color:#dcf7ea}
+  .lv-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shadow)}
+  .lv-btn .done{font-size:11px}
+
+  /* ---------- stats ---------- */
+  .stats{display:flex;gap:8px;margin-top:10px}
+  .stat{
+    flex:1;min-width:0;background:var(--card);border:2px solid var(--board-dot);border-radius:16px;
+    padding:5px 4px;text-align:center;box-shadow:0 3px 0 var(--shadow);
+  }
+  .stat .v{font-family:"ZCOOL KuaiLe",sans-serif;font-size:19px;line-height:1.1}
+  .stat .k{font-size:11.5px;color:var(--ink-soft);font-weight:700;margin-top:2px}
+  .progress{height:12px;border-radius:999px;background:var(--board);border:2px solid var(--board-dot);margin-top:10px;overflow:hidden}
+  .progress i{display:block;height:100%;width:0;border-radius:999px;background:repeating-linear-gradient(45deg,var(--pink) 0 12px,#ffa8bf 12px 24px);transition:width .35s ease}
+
+  /* ---------- board ---------- */
+  .board-card{
+    position:relative;margin-top:10px;background:linear-gradient(180deg,#a9714b,#8a5a44);
+    border:3px solid #6f4633;border-radius:30px;padding:10px;box-shadow:0 7px 0 rgba(90,50,35,.45);
+  }
+  .board-card::before,.board-card::after{
+    content:"";position:absolute;top:64px;width:22px;height:44px;border:7px solid #6f4633;border-radius:50%;
+    z-index:0;pointer-events:none;
+  }
+  .board-card::before{left:-10px}
+  .board-card::after{right:-10px}
+  .pot-label{
+    position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:8px;
+    color:#ffe9d6;font-weight:900;font-size:13.5px;padding:0 4px 8px;
+  }
+  .pot-label .mischief{font-size:12px;color:#ffd9ae;font-weight:800;text-align:right}
+  .board{
+    position:relative;width:100%;aspect-ratio:6/5.75;border-radius:18px;overflow:hidden;
+    background:
+      radial-gradient(circle, var(--board-dot) 2.2px, transparent 2.6px) 0 0/26px 26px,
+      linear-gradient(180deg,var(--board),var(--bg2));
+  }
+  .board::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:34px;pointer-events:none;
+    background:
+      radial-gradient(46px 20px at 8% 100%, #a9e5c4 60%, transparent 61%),
+      radial-gradient(60px 24px at 34% 108%, #93dcb4 60%, transparent 61%),
+      radial-gradient(52px 22px at 62% 100%, #a9e5c4 60%, transparent 61%),
+      radial-gradient(66px 26px at 90% 108%, #93dcb4 60%, transparent 61%);
+    opacity:.8;
+  }
+  .tile{
+    position:absolute;width:16.2%;aspect-ratio:1/1.04;border-radius:22%;
+    background:linear-gradient(180deg,#ffffff,var(--tint,#fff4f6));
+    border:2px solid var(--tile-edge);
+    box-shadow:0 4px 0 var(--edge,#eecdd4), 0 7px 10px rgba(150,80,100,.18);
+    display:grid;place-items:center;padding:3px;
+    transition:filter .18s ease, transform .12s ease, opacity .18s ease;
+    touch-action:manipulation;overflow:hidden;
+  }
+  .tile svg{width:100%;height:auto;aspect-ratio:1;pointer-events:none}
+  .tile.covered{filter:brightness(.8) saturate(.6);cursor:default}
+  .tile:not(.covered):active{transform:scale(.92)}
+  .tile.pop-in{animation:popIn .34s cubic-bezier(.2,1.6,.4,1) both}
+  @keyframes popIn{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+  .tile.shuffling{animation:shuffleFlip .45s ease both}
+  @keyframes shuffleFlip{0%{transform:rotateY(0)}50%{transform:rotateY(90deg) scale(.9)}100%{transform:rotateY(0)}}
+  .tile.gone{opacity:0;transform:scale(.5);pointer-events:none}
+  .tile.hint{animation:hintPulse .8s ease-in-out 3}
+  @keyframes hintPulse{0%,100%{box-shadow:0 4px 0 var(--edge,#eecdd4)}50%{box-shadow:0 0 0 5px #ffd166,0 4px 0 var(--edge,#eecdd4)}}
+
+  /* sitting goose: it hops into the pot and blocks tiles */
+  .sitting-goose{
+    position:absolute;width:36%;max-width:170px;z-index:80;cursor:pointer;border-radius:50%;
+    transform:translate(-50%,-58%);padding:0;touch-action:manipulation;
+    filter:drop-shadow(0 10px 10px rgba(90,50,35,.35));
+  }
+  .sitting-goose svg{width:100%;height:auto;display:block;animation:sitWiggle 1.1s ease-in-out infinite}
+  .sitting-goose .sit-bubble{
+    position:absolute;left:50%;top:-14px;transform:translateX(-50%);white-space:nowrap;
+    background:#fff;color:#5b3a44;border:2px solid var(--board-dot);border-radius:999px;
+    padding:4px 12px;font-size:12.5px;font-weight:900;box-shadow:0 3px 0 var(--shadow);pointer-events:none;
+  }
+  .sitting-goose.shaken{animation:sitShake .4s ease-in-out}
+  @keyframes sitWiggle{0%,100%{transform:rotate(-2.5deg) translateY(0)}50%{transform:rotate(2.5deg) translateY(-4px)}}
+  @keyframes sitShake{0%,100%{transform:translate(-50%,-58%) rotate(0)}30%{transform:translate(-54%,-60%) rotate(-6deg)}65%{transform:translate(-46%,-60%) rotate(6deg)}}
+  .tile.returned{animation:returnedPop .6s cubic-bezier(.2,1.8,.4,1)}
+  @keyframes returnedPop{0%{transform:scale(1.5) rotate(-8deg)}100%{transform:scale(1) rotate(0)}}
+
+  /* catch phase: the stuffed goose runs around the pot */
+  .board.catching .tile{filter:brightness(.72) saturate(.55);pointer-events:none}
+  .goose-stage{
+    position:absolute;inset:0;display:none;z-index:90;overflow:hidden;
+    background:radial-gradient(circle at 50% 46%, #ffffff55, transparent 65%);
+  }
+  .goose-stage.show{display:block}
+  .goose-big{
+    position:absolute;width:38%;max-width:168px;min-width:124px;cursor:pointer;border-radius:50%;padding:0;
+    transition:left .38s cubic-bezier(.3,.8,.4,1),top .38s cubic-bezier(.3,.8,.4,1);
+    touch-action:manipulation;filter:drop-shadow(0 10px 10px rgba(90,50,35,.4));
+  }
+  .goose-big svg{width:100%;height:auto;display:block;animation:runWiggle .42s ease-in-out infinite}
+  .goose-big.flip svg{transform:scaleX(-1)}
+  @keyframes runWiggle{0%,100%{rotate:-5deg;translate:0 0}50%{rotate:5deg;translate:0 -7px}}
+  @keyframes wiggle{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(-5px)}}
+  .catch-hud{
+    position:absolute;left:50%;top:10px;transform:translateX(-50%);width:min(88%,340px);
+    background:#ffffffee;border:3px solid var(--pink);border-radius:20px;padding:8px 14px 10px;
+    text-align:center;box-shadow:0 4px 0 var(--shadow);pointer-events:none;color:#5b3a44;
+  }
+  .catch-hud .ct{font-family:"ZCOOL KuaiLe",sans-serif;font-size:21px;color:var(--pink-deep);line-height:1.2}
+  .catch-hud .ch{font-size:13px;font-weight:900;margin-top:2px}
+  .catch-time{height:10px;border-radius:999px;background:#ffe3ec;margin-top:7px;overflow:hidden}
+  .catch-time i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--pink-deep),#ffb703);border-radius:999px}
+  .catch-tip{
+    position:absolute;left:50%;bottom:5%;transform:translateX(-50%);white-space:nowrap;
+    font-family:"ZCOOL KuaiLe",sans-serif;font-size:19px;color:var(--pink-deep);
+    background:#fff;border:3px solid var(--pink);border-radius:999px;padding:5px 18px;
+    box-shadow:0 4px 0 var(--shadow);animation:tipBounce .7s ease-in-out infinite;pointer-events:none;
+  }
+  @keyframes tipBounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-6px)}}
+
+  .fly-clone{position:fixed;z-index:200;pointer-events:none;border-radius:22%;display:grid;place-items:center;padding:4px;
+    background:linear-gradient(180deg,#fff,var(--tint,#fff4f6));border:2px solid var(--tile-edge);
+    box-shadow:0 6px 14px rgba(150,80,100,.3)}
+  .fly-clone svg{width:100%;height:auto;aspect-ratio:1}
+
+  /* ---------- tray + tools dock ---------- */
+  .dock{
+    margin-top:12px;padding:10px 10px 12px;border-radius:24px;
+    background:color-mix(in srgb, var(--card) 92%, transparent);
+    border:2px solid var(--board-dot);box-shadow:0 8px 24px var(--shadow);
+    backdrop-filter:blur(8px);
+  }
+  .tray-wrap{margin-top:0}
+  .tray-label{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:800;color:var(--ink-soft);padding:0 4px 6px}
+  .tray-label .warn{color:var(--pink-deep)}
+  .tray{
+    display:flex;gap:6px;background:linear-gradient(180deg,var(--tray),var(--tray-in));
+    border-radius:20px;padding:9px;box-shadow:0 5px 0 rgba(90,50,35,.35), inset 0 2px 0 #ffffff33;
+  }
+  .slot{
+    flex:1 1 0;min-width:0;aspect-ratio:1/1.05;border-radius:14px;background:var(--slot);
+    box-shadow:inset 0 3px 7px rgba(0,0,0,.35);
+    display:grid;place-items:center;padding:3px;position:relative;overflow:hidden;
+  }
+  .slot.filled{background:linear-gradient(180deg,#fff,var(--tint,#fff4f6));box-shadow:0 3px 0 var(--edge,#eecdd4)}
+  .slot svg{width:100%;height:auto;aspect-ratio:1}
+  .slot.land{animation:land .28s cubic-bezier(.2,1.8,.4,1)}
+  @keyframes land{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+  .slot.boom{animation:boom .34s ease forwards}
+  @keyframes boom{40%{transform:scale(1.3) rotate(-4deg)}100%{transform:scale(0) rotate(8deg);opacity:0}}
+  .tray.danger{animation:dangerShake .4s ease}
+  @keyframes dangerShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+  /* ---------- tools ---------- */
+  .tools{display:flex;gap:10px;margin-top:12px}
+  .tool{
+    flex:1;min-width:0;min-height:58px;border-radius:20px;background:var(--card);
+    border:2px solid var(--board-dot);box-shadow:0 4px 0 var(--shadow);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    position:relative;padding:8px 4px;
+  }
+  .tool .ic{font-size:23px;line-height:1}
+  .tool .nm{font-size:13.5px;font-weight:800}
+  .tool .cnt{
+    position:absolute;top:-8px;right:-5px;min-width:24px;height:24px;padding:0 6px;
+    border-radius:999px;background:var(--pink-deep);color:#fff;font-size:13px;font-weight:900;
+    display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.2);
+  }
+  .tool:disabled{opacity:.42;cursor:default}
+  .tool:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 var(--shadow)}
+  .restart-row{display:flex;gap:10px;margin-top:12px}
+  .btn{
+    flex:1;min-height:52px;border-radius:18px;font-size:16px;font-weight:900;
+    display:grid;place-items:center;padding:10px 14px;text-align:center;
+  }
+  .btn:active{transform:translateY(2px)}
+  .btn-ghost{background:var(--chip);border:2px solid var(--board-dot);box-shadow:0 4px 0 var(--shadow)}
+  .btn-main{background:linear-gradient(180deg,#ffa8bf,var(--pink-deep));color:#fff;box-shadow:0 5px 0 #c2436d}
+  .btn-mint{background:linear-gradient(180deg,#7fe0b6,var(--mint-deep));color:#fff;box-shadow:0 5px 0 #1f7d58}
+
+  .foot-note{text-align:center;color:var(--ink-soft);font-size:12.5px;font-weight:600;margin-top:16px;line-height:1.6}
+
+  /* ---------- particles & floaters ---------- */
+  .particle{position:fixed;z-index:300;pointer-events:none;border-radius:50%}
+  .floater{
+    position:fixed;z-index:300;pointer-events:none;transform:translate(-50%,-50%);
+    font-family:"ZCOOL KuaiLe",sans-serif;font-size:26px;color:var(--pink-deep);
+    text-shadow:0 2px 0 #fff,0 0 14px #ffd9e4;white-space:nowrap;
+  }
+  .toast{
+    position:fixed;left:50%;top:10px;transform:translate(-50%,-16px);z-index:400;
+    background:var(--ink);color:var(--bg);font-weight:800;font-size:14.5px;
+    border-radius:999px;padding:10px 20px;opacity:0;pointer-events:none;
+    transition:opacity .25s ease,transform .25s ease;width:max-content;max-width:min(88vw,420px);text-align:center;
+    box-shadow:0 8px 22px rgba(0,0,0,.25);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- overlays ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:500;background:var(--overlay);
+    display:none;place-items:center;padding:20px;
+    padding-bottom:max(20px, env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    backdrop-filter:blur(3px);
+  }
+  .overlay.show{display:grid}
+  .sheet{
+    width:min(420px,100%);max-height:88dvh;overflow-y:auto;background:var(--card);
+    border:3px solid var(--board-dot);border-radius:30px;padding:24px 22px 22px;
+    text-align:center;box-shadow:0 14px 40px rgba(60,20,35,.35);
+    animation:sheetIn .4s cubic-bezier(.2,1.5,.4,1) both;
+  }
+  @keyframes sheetIn{from{transform:translateY(40px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+  .sheet h2{font-family:"ZCOOL KuaiLe",sans-serif;font-weight:400;font-size:32px;margin:4px 0 6px}
+  .sheet p{margin:6px 0;color:var(--ink-soft);font-weight:600;line-height:1.6;font-size:14.5px}
+  .sheet .goose-hero{width:170px;margin:0 auto}
+  .sheet .goose-hero svg{width:100%;height:auto;display:block;animation:wiggle 1.2s ease-in-out infinite}
+  .skin-tag{
+    display:inline-block;background:linear-gradient(180deg,#ffe9a8,#ffd166);color:#7a5200;
+    font-weight:900;border-radius:999px;padding:5px 16px;font-size:14px;margin-top:4px;
+    box-shadow:0 3px 0 #d9a83c;
+  }
+  .result-stats{display:flex;gap:8px;margin:16px 0 4px}
+  .sheet .btns{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+  .sheet .btns .row{display:flex;gap:10px}
+  .stars{font-size:30px;letter-spacing:6px;color:#ffb703;text-shadow:0 2px 0 #fff3d6}
+
+  .gallery-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+  .skin-card{
+    background:var(--board);border:2px solid var(--board-dot);border-radius:20px;
+    padding:12px 6px 10px;
+  }
+  .skin-card svg{width:78%;height:auto;display:block;margin:0 auto}
+  .skin-card .sn{font-weight:900;font-size:14px;margin-top:6px}
+  .skin-card .how{font-size:11.5px;color:var(--ink-soft);font-weight:700;margin-top:2px;line-height:1.45}
+  .skin-card.locked svg{filter:brightness(0) opacity(.22)}
+  .skin-card.locked .sn{color:var(--ink-soft)}
+  .close-x{
+    position:sticky;top:0;float:right;width:38px;height:38px;border-radius:50%;
+    background:var(--chip);border:2px solid var(--board-dot);font-size:17px;font-weight:900;
+    display:grid;place-items:center;box-shadow:0 3px 0 var(--shadow);
+  }
+
+  @media (max-width:400px){
+    .scene-top{grid-template-columns:128px minmax(0,1fr)}
+    #heroGoose{width:128px}
+    .bubble{left:22px;max-width:160px;font-size:12px}
+    .rule{font-size:12.5px}
+    .tool .nm{font-size:12.5px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <span class="pill"><span class="dot"></span><span id="levelPill">第 1 关 · 热身</span></span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="soundBtn" aria-label="声音开关">🔊</button>
+    <button class="icon-btn" id="galleryBtn" aria-label="大鹅图鉴">🪿</button>
+  </div>
+
+  <section class="goose-scene" aria-label="大鹅站在锅边">
+    <div class="scene-top">
+      <div class="scene-goose">
+        <div class="bubble" id="taunt">嘎！我饿了，快喂我</div>
+        <div id="heroGoose"></div>
+        <span class="goose-name" id="gooseName">原味大鹅 · 饿着呢</span>
+      </div>
+      <div class="scene-info">
+        <h1>喂饱大鹅<br />再<span class="hl">抓住它</span>！</h1>
+        <p class="rule">大鹅就站在锅边盯着你：锅里全是<b>白菜、玉米、胡萝卜</b>这些吃的，<b>3 个相同消除</b>就喂它一口攒饱食度，它点名想吃的涨更多。喂饱了它才肯跟你走——不过它还会<b>捣乱</b>，槽位 <b>7 格</b>满了就输。</p>
+      </div>
+    </div>
+    <div class="satiety-box">
+      <div class="satiety-row"><span>🍚 大鹅饱食度</span><span class="num" id="satietyText">0 / 48</span></div>
+      <div class="satiety-bar" id="satietyBar" role="progressbar" aria-label="大鹅饱食度" aria-valuemin="0" aria-valuemax="48" aria-valuenow="0"><i id="satietyFill"></i></div>
+      <div class="craving" id="cravingChip"></div>
+    </div>
+  </section>
+
+  <div class="levels" id="levelBar" role="group" aria-label="选择关卡"></div>
+
+  <div class="stats">
+    <div class="stat"><div class="v" id="stLeft">18</div><div class="k">锅里还剩</div></div>
+    <div class="stat"><div class="v" id="stGroups">0</div><div class="k">已喂组数</div></div>
+    <div class="stat"><div class="v" id="stTime">0:00</div><div class="k">用时</div></div>
+    <div class="stat"><div class="v" id="stCombo">—</div><div class="k">连喂连击</div></div>
+  </div>
+
+  <div class="board-card">
+    <div class="pot-label"><span>🫕 大鹅的锅 · 锅边盯梢</span><span class="mischief" id="mischiefHint">小心它捣乱</span></div>
+    <div class="board" id="board">
+      <div class="goose-stage" id="gooseStage">
+        <div class="catch-hud">
+          <div class="ct">吃饱啦，它要跑！</div>
+          <div class="ch" id="catchHits">连点大鹅抓住它 · 0 / 5</div>
+          <div class="catch-time"><i id="catchTimeFill"></i></div>
+        </div>
+        <button class="goose-big" id="gooseBig" aria-label="连点抓住大鹅"></button>
+        <div class="catch-tip" id="catchTip">瞄准时机，一把抓住它！</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dock">
+    <div class="tray-wrap">
+      <div class="tray-label"><span>收集槽 · 凑齐 3 个相同自动消除</span><span id="trayCount">0 / 7</span></div>
+      <div class="tray" id="tray"></div>
+    </div>
+
+    <div class="tools">
+      <button class="tool" id="toolShuffle"><span class="ic">🔀</span><span class="nm">洗牌</span><span class="cnt" id="cntShuffle">1</span></button>
+      <button class="tool" id="toolUndo"><span class="ic">↩️</span><span class="nm">撤回一步</span><span class="cnt" id="cntUndo">2</span></button>
+      <button class="tool" id="toolSlot"><span class="ic">➕</span><span class="nm">加一格槽位</span><span class="cnt" id="cntSlot">1</span></button>
+    </div>
+  </div>
+
+  <div class="restart-row">
+    <button class="btn btn-ghost" id="restartBtn">↻ 重新开始这一关</button>
+    <button class="btn btn-ghost" id="hintBtn">💡 找一组能消的</button>
+  </div>
+
+  <p class="foot-note">被压住的物件会变暗，先点亮着的；锅里全是食物，消哪组都喂它；优先消它点名想吃的那样，饱食涨得更快。<br />它坐进锅里挡物件时，连点它 3 下赶走；喂饱后它会满锅乱跑，连点抓住才算通关。</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- win -->
+<div class="overlay" id="winOverlay" role="dialog" aria-modal="true" aria-label="通关">
+  <div class="sheet">
+    <div class="stars" id="winStars">★★★</div>
+    <h2 id="winTitle">抓到大鹅啦！</h2>
+    <div class="goose-hero" id="winGoose"></div>
+    <div class="skin-tag" id="winSkinTag">解锁新皮肤 · 原味大鹅</div>
+    <p id="winDesc">大鹅扑腾着翅膀，被你一把抱住了。</p>
+    <div class="result-stats">
+      <div class="stat"><div class="v" id="winTime">0:00</div><div class="k">用时</div></div>
+      <div class="stat"><div class="v" id="winMoves">0</div><div class="k">点击次数</div></div>
+      <div class="stat"><div class="v" id="winCombo">0</div><div class="k">最高连击</div></div>
+    </div>
+    <div class="btns">
+      <button class="btn btn-main" id="nextBtn">下一关 →</button>
+      <div class="row">
+        <button class="btn btn-ghost" id="winReplayBtn">再来一局</button>
+        <button class="btn btn-ghost" id="winGalleryBtn">看大鹅图鉴</button>
+      </div>
+      <button class="btn btn-ghost" id="copyBtn">📋 复制战绩，发给朋友挑战</button>
+    </div>
+  </div>
+</div>
+
+<!-- lose -->
+<div class="overlay" id="loseOverlay" role="dialog" aria-modal="true" aria-label="槽位满了">
+  <div class="sheet">
+    <h2>槽位满啦！</h2>
+    <div class="goose-hero" id="loseGoose"></div>
+    <p id="loseDesc">大鹅探出头嘎嘎笑：「就差一点点哦。」</p>
+    <div class="btns">
+      <button class="btn btn-mint" id="reviveSlotBtn">➕ 加一格槽位，继续抓</button>
+      <button class="btn btn-mint" id="reviveUndoBtn">↩️ 撤回一步，继续抓</button>
+      <button class="btn btn-main" id="loseRetryBtn">↻ 重新挑战这一关</button>
+    </div>
+  </div>
+</div>
+
+<!-- gallery -->
+<div class="overlay" id="galleryOverlay" role="dialog" aria-modal="true" aria-label="大鹅图鉴">
+  <div class="sheet">
+    <button class="close-x" id="galleryClose" aria-label="关闭图鉴">✕</button>
+    <h2>大鹅图鉴</h2>
+    <p id="galleryDesc">每抓到一只大鹅，就解锁一个新皮肤。</p>
+    <div class="gallery-grid" id="galleryGrid"></div>
+    <div class="btns">
+      <button class="btn btn-main" id="galleryBackBtn">继续抓鹅</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= item art (hand-drawn SVG) ================= */
+function face(x,y,s){
+  return '<circle cx="'+(x-9*s)+'" cy="'+y+'" r="'+(3.2*s)+'" fill="#5b3a44"/>'
+       + '<circle cx="'+(x+9*s)+'" cy="'+y+'" r="'+(3.2*s)+'" fill="#5b3a44"/>'
+       + '<path d="M'+(x-4*s)+' '+(y+6*s)+' Q'+x+' '+(y+11*s)+' '+(x+4*s)+' '+(y+6*s)+'" stroke="#5b3a44" stroke-width="'+(2.6*s)+'" fill="none" stroke-linecap="round"/>'
+       + '<circle cx="'+(x-16*s)+'" cy="'+(y+6*s)+'" r="'+(4.5*s)+'" fill="#ffb3c6" opacity=".85"/>'
+       + '<circle cx="'+(x+16*s)+'" cy="'+(y+6*s)+'" r="'+(4.5*s)+'" fill="#ffb3c6" opacity=".85"/>';
+}
+var ITEMS = [
+ {id:"milktea", name:"奶茶", tint:"#fff1e2", edge:"#ecc9a8", svg:
+   '<path d="M30 22 L70 22 L64 84 Q63 90 57 90 L43 90 Q37 90 36 84 Z" fill="#ffe3c2" stroke="#e0a866" stroke-width="3"/>'
+  +'<path d="M32 40 L68 40 L64 84 Q63 90 57 90 L43 90 Q37 90 36 84 Z" fill="#f2b879"/>'
+  +'<rect x="26" y="15" width="48" height="10" rx="5" fill="#ff8fab"/>'
+  +'<path d="M58 16 L68 4" stroke="#f2608a" stroke-width="6" stroke-linecap="round"/>'
+  +'<circle cx="42" cy="80" r="5" fill="#6b4226"/><circle cx="55" cy="83" r="5" fill="#6b4226"/><circle cx="49" cy="73" r="4.4" fill="#6b4226"/>'
+  + face(50,56,0.9)},
+ {id:"cake", name:"蛋糕", tint:"#fff0f4", edge:"#f2c3d2", svg:
+   '<path d="M22 88 L22 52 Q22 46 28 46 L72 46 Q78 46 78 52 L78 88 Z" fill="#fff7ee" stroke="#e8b4c4" stroke-width="3"/>'
+  +'<path d="M22 52 Q30 64 38 52 Q46 64 54 52 Q62 64 70 52 Q75 60 78 52 L78 46 L22 46 Z" fill="#ff8fab"/>'
+  +'<rect x="22" y="70" width="56" height="7" fill="#ffd9e4"/>'
+  +'<circle cx="50" cy="34" r="11" fill="#ff5d7e"/><path d="M50 24 Q54 14 62 13" stroke="#2ea97c" stroke-width="4" fill="none" stroke-linecap="round"/>'
+  +'<ellipse cx="46" cy="30" rx="3.4" ry="5" fill="#ffffff88" transform="rotate(-20 46 30)"/>'
+  + face(50,80,0.8)},
+ {id:"cabbage", name:"白菜", tint:"#eef8e6", edge:"#b5dd96", svg:
+   '<path d="M50 10 Q64 6 74 18 Q90 24 89 44 Q96 64 82 79 Q70 92 54 88 L46 88 Q30 92 18 79 Q4 64 11 44 Q10 24 26 18 Q36 6 50 10 Z" fill="#8fd8ab" stroke="#2ea97c" stroke-width="3" stroke-linejoin="round"/>'
+  +'<ellipse cx="50" cy="52" rx="27" ry="33" fill="#f2f9df" stroke="#57c99a" stroke-width="3"/>'
+  +'<path d="M50 22 Q46 52 50 84 M36 30 Q29 52 36 76 M64 30 Q71 52 64 76" stroke="#b5dd96" stroke-width="3" fill="none" stroke-linecap="round"/>'
+  + face(50,54,0.9)},
+ {id:"corn", name:"玉米", tint:"#fff8dc", edge:"#eed88a", svg:
+   '<path d="M38 52 Q14 58 16 90 Q32 88 42 70 Z" fill="#57c99a" stroke="#2ea97c" stroke-width="3" stroke-linejoin="round"/>'
+  +'<path d="M62 52 Q86 58 84 90 Q68 88 58 70 Z" fill="#57c99a" stroke="#2ea97c" stroke-width="3" stroke-linejoin="round"/>'
+  +'<path d="M37 18 Q50 8 63 18 L65 66 Q50 76 35 66 Z" fill="#ffd93d" stroke="#e8a93c" stroke-width="3" stroke-linejoin="round"/>'
+  +'<path d="M43 16 L44 68 M57 16 L56 68 M36 30 Q50 36 64 30 M35 44 Q50 50 65 44 M36 58 Q50 64 64 58" stroke="#f0b93c" stroke-width="2.6" fill="none"/>'
+  + face(50,42,0.72)},
+ {id:"carrot", name:"胡萝卜", tint:"#fff1e6", edge:"#f2c49b", svg:
+   '<path d="M50 36 Q34 30 30 12 Q46 14 50 30 Q52 12 64 6 Q68 24 54 34 Q66 26 78 30 Q70 44 54 40 Z" fill="#57c99a" stroke="#2ea97c" stroke-width="2.8" stroke-linejoin="round"/>'
+  +'<path d="M30 38 Q50 30 70 38 Q68 64 54 88 Q50 94 46 88 Q32 64 30 38 Z" fill="#ff8c42" stroke="#e06f1f" stroke-width="3" stroke-linejoin="round"/>'
+  +'<path d="M36 56 h9 M56 66 h8 M42 76 h7" stroke="#e06f1f" stroke-width="3" stroke-linecap="round"/>'
+  + face(50,48,0.8)},
+ {id:"strawberry", name:"草莓", tint:"#fff0f1", edge:"#f2bcc2", svg:
+   '<path d="M50 90 Q18 66 20 42 Q21 26 38 26 L62 26 Q79 26 80 42 Q82 66 50 90 Z" fill="#ff5d7e" stroke="#e0445f" stroke-width="3" stroke-linejoin="round"/>'
+  +'<path d="M50 28 Q38 12 24 16 Q34 26 44 28 Q42 14 50 8 Q58 14 56 28 Q66 26 76 16 Q62 12 50 28 Z" fill="#57c99a" stroke="#2ea97c" stroke-width="2.6" stroke-linejoin="round"/>'
+  +'<g fill="#ffe3ec"><ellipse cx="34" cy="44" rx="2.6" ry="4"/><ellipse cx="66" cy="44" rx="2.6" ry="4"/><ellipse cx="30" cy="60" rx="2.6" ry="4"/><ellipse cx="70" cy="60" rx="2.6" ry="4"/><ellipse cx="50" cy="76" rx="2.6" ry="4"/></g>'
+  + face(50,54,0.9)},
+ {id:"fish", name:"鱼", tint:"#e8f6ff", edge:"#a8d4f0", svg:
+   '<path d="M24 50 L8 30 Q16 50 8 70 Z" fill="#5aa9dd" stroke="#4a9fd8" stroke-width="3" stroke-linejoin="round"/>'
+  +'<path d="M20 50 Q40 24 68 28 Q88 32 92 50 Q88 68 68 72 Q40 76 20 50 Z" fill="#8fd0f2" stroke="#4a9fd8" stroke-width="3" stroke-linejoin="round"/>'
+  +'<path d="M44 30 Q52 16 66 20 Q58 28 54 34 Z" fill="#5aa9dd" stroke="#4a9fd8" stroke-width="2.6" stroke-linejoin="round"/>'
+  +'<path d="M66 34 Q60 50 66 66" stroke="#4a9fd8" stroke-width="3" fill="none" stroke-linecap="round"/>'
+  +'<path d="M36 42 Q42 48 36 54 M48 40 Q54 46 48 52 M42 58 Q48 64 42 68" stroke="#cdeffb" stroke-width="3" fill="none" stroke-linecap="round"/>'
+  +'<circle cx="78" cy="44" r="4.6" fill="#5b3a44"/><circle cx="79.6" cy="42.4" r="1.6" fill="#fff"/>'
+  +'<path d="M84 56 Q88 59 84 62" stroke="#5b3a44" stroke-width="2.8" fill="none" stroke-linecap="round"/>'
+  +'<circle cx="74" cy="58" r="5" fill="#ffb3c6" opacity=".85"/>'},
+ {id:"cherry", name:"樱桃", tint:"#fff0f3", edge:"#f0b8c6", svg:
+   '<path d="M38 52 Q44 24 68 14 M68 58 Q68 32 68 14" stroke="#2ea97c" stroke-width="4.4" fill="none" stroke-linecap="round"/>'
+  +'<path d="M68 14 Q84 4 92 14 Q82 26 68 20 Z" fill="#57c99a" stroke="#2ea97c" stroke-width="2.6" stroke-linejoin="round"/>'
+  +'<circle cx="36" cy="68" r="21" fill="#ff5d7e" stroke="#e0445f" stroke-width="3"/>'
+  +'<circle cx="68" cy="74" r="19" fill="#f2608a" stroke="#d94f78" stroke-width="3"/>'
+  +'<ellipse cx="29" cy="60" rx="4.6" ry="7" fill="#ffffff99" transform="rotate(-22 29 60)"/>'
+  +'<ellipse cx="61" cy="66" rx="4.2" ry="6.4" fill="#ffffff99" transform="rotate(-22 61 66)"/>'
+  + face(36,68,0.72) + face(68,74,0.66)},
+ {id:"donut", name:"甜甜圈", tint:"#fff6ec", edge:"#eecfae", svg:
+   '<circle cx="50" cy="52" r="36" fill="#f2c184" stroke="#dda15e" stroke-width="3"/>'
+  +'<path d="M50 18 Q72 16 82 34 Q90 50 82 62 Q74 56 66 62 Q58 70 50 64 Q40 72 30 64 Q18 66 16 52 Q14 34 30 26 Q40 16 50 18 Z" fill="#ff8fab"/>'
+  +'<circle cx="50" cy="52" r="13" fill="#fff6ec" stroke="#dda15e" stroke-width="3"/>'
+  +'<g stroke-width="4" stroke-linecap="round"><path d="M30 34 l6 3" stroke="#57c99a"/><path d="M66 28 l6 3" stroke="#ffd166"/><path d="M76 48 l6 2" stroke="#7ec3ea"/><path d="M24 56 l6 2" stroke="#ffd166"/><path d="M58 72 l6 2" stroke="#57c99a"/><path d="M36 74 l6 2" stroke="#cdbcf2"/></g>'
+  + face(50,52,0.55)},
+ {id:"mushroom", name:"蘑菇", tint:"#fdf0e6", edge:"#e5c3a3", svg:
+   '<path d="M38 54 L41 82 Q50 88 59 82 L62 54 Q50 60 38 54 Z" fill="#fff1dc" stroke="#d9b48c" stroke-width="3" stroke-linejoin="round"/>'
+  +'<path d="M12 52 Q14 20 50 18 Q86 20 88 52 Q70 62 50 60 Q30 62 12 52 Z" fill="#c97b4a" stroke="#a85f33" stroke-width="3" stroke-linejoin="round"/>'
+  +'<g fill="#f6d7b8"><ellipse cx="32" cy="36" rx="6" ry="4.4"/><ellipse cx="58" cy="30" rx="7" ry="5"/><ellipse cx="72" cy="44" rx="5" ry="3.8"/></g>'
+  + face(50,70,0.62)},
+ {id:"tofu", name:"豆腐", tint:"#fffaf0", edge:"#e8dcc0", svg:
+   '<path d="M28 44 L42 28 L86 28 L72 44 Z" fill="#fff6e0" stroke="#e3d3b8" stroke-width="3" stroke-linejoin="round"/>'
+  +'<path d="M72 44 L86 28 L86 72 L72 88 Z" fill="#f3e5c8" stroke="#e3d3b8" stroke-width="3" stroke-linejoin="round"/>'
+  +'<rect x="28" y="44" width="44" height="44" rx="5" fill="#fffdf5" stroke="#e3d3b8" stroke-width="3"/>'
+  +'<g fill="#57c99a"><circle cx="48" cy="36" r="3"/><circle cx="60" cy="33" r="2.6"/><circle cx="70" cy="37" r="3"/></g>'
+  + face(50,64,0.85)},
+ {id:"egg", name:"鸡蛋", tint:"#fff8ec", edge:"#f0d9a8", svg:
+   '<path d="M50 14 Q72 10 82 30 Q96 44 88 64 Q84 86 60 88 Q40 96 26 82 Q8 74 14 52 Q8 30 28 24 Q36 12 50 14 Z" fill="#ffffff" stroke="#e8dcc8" stroke-width="3" stroke-linejoin="round"/>'
+  +'<circle cx="50" cy="52" r="19" fill="#ffb703" stroke="#f08c00" stroke-width="3"/>'
+  +'<ellipse cx="43" cy="44" rx="5" ry="7" fill="#ffe08a" transform="rotate(-24 43 44)"/>'
+  + face(50,52,0.62)},
+ {id:"pudding", name:"布丁", tint:"#fff6e8", edge:"#eccd9e", svg:
+   '<path d="M26 88 L32 44 Q33 38 40 38 L60 38 Q67 38 68 44 L74 88 Z" fill="#ffe3ae" stroke="#e0aa5e" stroke-width="3" stroke-linejoin="round"/>'
+  +'<path d="M31 46 Q40 58 47 46 Q54 58 61 46 Q66 54 69 46 L68 40 Q67 36 60 36 L40 36 Q33 36 32 40 Z" fill="#c97b3d"/>'
+  +'<circle cx="50" cy="28" r="10" fill="#ff5d7e"/><path d="M50 19 Q55 10 63 9" stroke="#2ea97c" stroke-width="4" fill="none" stroke-linecap="round"/>'
+  +'<ellipse cx="18" cy="90" rx="34" ry="6" fill="#ffd9e4"/>'
+  + face(50,68,0.9)}
+];
+var ITEM_BY_ID = {};
+ITEMS.forEach(function(it){ ITEM_BY_ID[it.id]=it; });
+/* the pot is all food: every match feeds the goose, its craving feeds more.
+   TYPE_ORDER is the order foods join as levels add types. */
+var TYPE_ORDER=["cabbage","corn","carrot","fish","tofu","strawberry","cake","milktea","egg","mushroom","cherry","donut","pudding"];
+var FEED_GAIN=10, CRAVE_GAIN=14;
+function itemSVG(id){ return '<svg viewBox="0 0 100 100" width="100" height="100" aria-hidden="true">'+ITEM_BY_ID[id].svg+'</svg>'; }
+
+/* ================= goose art + skins ================= */
+var SKINS = [
+ {id:"plain",    name:"原味大鹅", how:"通关第 1 关解锁", level:1},
+ {id:"shades",   name:"墨镜鹅",   how:"通关第 2 关解锁", level:2},
+ {id:"skirt",    name:"裙裙鹅",   how:"通关第 3 关解锁", level:3},
+ {id:"milktea",  name:"奶茶鹅",   how:"通关第 4 关解锁", level:4},
+ {id:"strawberry",name:"草莓鹅",  how:"通关第 5 关解锁", level:5},
+ {id:"cloud",    name:"云朵鹅",   how:"通关每日挑战解锁", level:"daily"}
+];
+function gooseSVG(skin,mood){
+  mood=mood||"normal";
+  var acc = "";
+  if(skin==="shades"){
+    acc = '<rect x="86" y="52" width="34" height="20" rx="9" fill="#333"/>'
+        + '<rect x="126" y="52" width="34" height="20" rx="9" fill="#333"/>'
+        + '<rect x="116" y="58" width="14" height="5" fill="#333"/>'
+        + '<path d="M92 57 l10 10 M132 57 l10 10" stroke="#ffffff88" stroke-width="4" stroke-linecap="round"/>'
+        + '<path d="M78 108 Q100 122 122 108 L118 126 Q100 136 82 126 Z" fill="#ffd166"/>';
+  } else if(skin==="skirt"){
+    acc = '<path d="M52 148 Q100 132 148 148 L160 182 Q100 196 40 182 Z" fill="#ff8fab" stroke="#f2608a" stroke-width="3"/>'
+        + '<path d="M58 164 Q100 152 142 164" stroke="#ffd9e4" stroke-width="6" fill="none"/>'
+        + '<circle cx="76" cy="172" r="4" fill="#fff"/><circle cx="104" cy="176" r="4" fill="#fff"/><circle cx="128" cy="170" r="4" fill="#fff"/>'
+        + '<path d="M118 34 L96 20 Q90 16 92 26 L95 40 Q96 47 102 44 L118 40 Z M122 34 L144 20 Q150 16 148 26 L145 40 Q144 47 138 44 L122 40 Z" fill="#ff8fab" stroke="#f2608a" stroke-width="2.6" stroke-linejoin="round"/>'
+        + '<circle cx="120" cy="37" r="7" fill="#f2608a"/>';
+  } else if(skin==="milktea"){
+    acc = '<path d="M138 118 L172 118 L167 162 Q166 168 160 168 L150 168 Q144 168 143 162 Z" fill="#ffe3c2" stroke="#e0a866" stroke-width="3"/>'
+        + '<path d="M140 132 L170 132 L167 162 Q166 168 160 168 L150 168 Q144 168 143 162 Z" fill="#f2b879"/>'
+        + '<rect x="134" y="110" width="42" height="10" rx="5" fill="#ff8fab"/>'
+        + '<path d="M162 112 L172 92" stroke="#f2608a" stroke-width="6" stroke-linecap="round"/>'
+        + '<circle cx="150" cy="158" r="4.4" fill="#6b4226"/><circle cx="161" cy="160" r="4.4" fill="#6b4226"/>'
+        + '<circle cx="120" cy="30" r="9" fill="#ff8fab"/><circle cx="120" cy="30" r="4" fill="#ffd166"/>';
+  } else if(skin==="strawberry"){
+    acc = '<path d="M92 44 Q84 14 108 8 Q134 14 128 44 Q110 34 92 44 Z" fill="#ff5d7e" stroke="#e0445f" stroke-width="3" stroke-linejoin="round"/>'
+        + '<path d="M110 12 Q102 0 92 3 Q100 12 106 13 Q106 2 112 -2 Q118 3 116 13 Q124 11 130 3 Q120 0 110 12 Z" fill="#57c99a"/>'
+        + '<g fill="#ffe3ec"><ellipse cx="102" cy="26" rx="2.2" ry="3.4"/><ellipse cx="118" cy="24" rx="2.2" ry="3.4"/><ellipse cx="110" cy="34" rx="2.2" ry="3.4"/></g>';
+  } else if(skin==="cloud"){
+    acc = '<path d="M84 42 Q66 42 66 28 Q66 16 80 14 Q85 2 102 2 Q118 2 124 14 Q138 16 138 28 Q138 42 120 42 Z" fill="#ffffff" stroke="#a8d4f0" stroke-width="3.4" stroke-linejoin="round"/>'
+        + '<path d="M156 96 l3.4 8.6 9.2.6 -7.2 5.8 2.4 9 -7.8-5.2 -7.8 5.2 2.4-9 -7.2-5.8 9.2-.6 Z" fill="#ffd166" stroke="#e8b23c" stroke-width="2.4" stroke-linejoin="round"/>';
+  }
+  var eyes, beak, extra="";
+  if(skin==="shades"){
+    eyes="";
+  } else if(mood==="happy"||mood==="stuffed"){
+    eyes='<path d="M97 64 Q104 55 111 64 M131 64 Q138 55 145 64" stroke="#3a2a30" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  } else if(mood==="annoyed"){
+    eyes='<path d="M96 52 L112 58 M146 52 L130 58" stroke="#3a2a30" stroke-width="4" stroke-linecap="round"/>'
+       + '<circle cx="106" cy="65" r="4.4" fill="#3a2a30"/><circle cx="136" cy="65" r="4.4" fill="#3a2a30"/>';
+  } else if(mood==="mischief"){
+    eyes='<path d="M97 62 Q104 57 111 62" stroke="#3a2a30" stroke-width="4" fill="none" stroke-linecap="round"/>'
+       + '<circle cx="138" cy="62" r="5.4" fill="#3a2a30"/><circle cx="140" cy="60" r="1.9" fill="#fff"/>';
+  } else if(mood==="scared"){
+    eyes='<circle cx="104" cy="62" r="7.5" fill="#fff" stroke="#3a2a30" stroke-width="2.6"/><circle cx="138" cy="62" r="7.5" fill="#fff" stroke="#3a2a30" stroke-width="2.6"/>'
+       + '<circle cx="106" cy="63" r="3" fill="#3a2a30"/><circle cx="140" cy="63" r="3" fill="#3a2a30"/>'
+       + '<path d="M96 48 Q104 43 112 48 M130 48 Q138 43 146 48" stroke="#3a2a30" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
+  } else if(mood==="hungry"){
+    eyes='<circle cx="104" cy="64" r="5" fill="#3a2a30"/><circle cx="138" cy="64" r="5" fill="#3a2a30"/>'
+       + '<circle cx="105.8" cy="62" r="1.8" fill="#fff"/><circle cx="139.8" cy="62" r="1.8" fill="#fff"/>'
+       + '<path d="M96 52 Q104 56 112 52 M130 52 Q138 56 146 52" stroke="#3a2a30" stroke-width="3.2" fill="none" stroke-linecap="round"/>';
+    extra='<path d="M150 78 q4 9 0 14 q-5 -5 0 -14" fill="#7ec3ea"/>';
+  } else {
+    eyes='<circle cx="104" cy="62" r="5" fill="#3a2a30"/><circle cx="138" cy="62" r="5" fill="#3a2a30"/>'
+       + '<circle cx="105.8" cy="60" r="1.8" fill="#fff"/><circle cx="139.8" cy="60" r="1.8" fill="#fff"/>';
+  }
+  if(mood==="happy"||mood==="scared"||mood==="stuffed"){
+    beak='<path d="M142 56 Q170 50 174 60 Q166 66 144 64 Z" fill="#ffab4a" stroke="#e8892a" stroke-width="3" stroke-linejoin="round"/>'
+       + '<path d="M144 68 Q164 66 172 72 Q164 84 146 78 Z" fill="#f28c28" stroke="#e8892a" stroke-width="3" stroke-linejoin="round"/>'
+       + '<ellipse cx="156" cy="70" rx="9" ry="4.4" fill="#ff8fab"/>';
+  } else {
+    beak='<path d="M142 58 Q168 54 172 64 Q168 76 144 74 Q138 66 142 58 Z" fill="#ffab4a" stroke="#e8892a" stroke-width="3" stroke-linejoin="round"/>'
+       + '<path d="M144 66 Q158 64 170 65" stroke="#e8892a" stroke-width="2.6" fill="none"/>';
+  }
+  if(mood==="happy"||mood==="stuffed"){
+    extra+='<path d="M76 44 c-4-7-16-4-16 4 c0 7 9 11 16 17 c7-6 16-10 16-17 c0-8-12-11-16-4Z" fill="#ff8fab"/>'
+         + '<path d="M164 30 c-3-5-12-3-12 3 c0 5 7 8 12 13 c5-5 12-8 12-13 c0-6-9-8-12-3Z" fill="#ffb3c6"/>';
+  }
+  if(mood==="annoyed"){
+    extra+='<path d="M70 40 l10 10 M80 40 l-10 10" stroke="#f2608a" stroke-width="4.4" stroke-linecap="round"/>';
+  }
+  return '<svg viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">'
+    + '<ellipse cx="100" cy="186" rx="52" ry="9" fill="#00000014"/>'
+    + '<path d="M40 150 Q34 104 78 92 Q128 80 152 112 Q168 134 156 158 Q140 182 96 182 Q52 182 40 150 Z" fill="#ffffff" stroke="#e3d5da" stroke-width="3.4"/>'
+    + '<path d="M96 100 Q92 62 104 44 Q114 30 130 34 Q146 38 146 56 Q146 74 132 80 Q120 86 118 104 Z" fill="#ffffff" stroke="#e3d5da" stroke-width="3.4"/>'
+    + '<path d="M58 128 Q84 112 108 126 Q96 156 66 154 Q52 144 58 128 Z" fill="#f6eef1" stroke="#e3d5da" stroke-width="3"/>'
+    + '<path d="M66 140 Q84 130 98 138" stroke="#e3d5da" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    + beak
+    + eyes
+    + '<circle cx="94" cy="76" r="7" fill="#ffb3c6" opacity=".8"/>'
+    + extra
+    + '<path d="M84 182 l-4 8 M84 190 l-8 2 M84 190 l2 3 M116 182 l-2 8 M114 190 l-8 1 M114 190 l3 3" stroke="#ffab4a" stroke-width="4" stroke-linecap="round" fill="none"/>'
+    + acc
+    + '</svg>';
+}
+
+/* ================= levels ================= */
+var LEVELS = [
+ {key:1, name:"热身喂鹅", types:5,  groups:6,  layers:2, prefer:0.8,  openLimit:3, skin:"plain",     satietyRatio:0.8, catchHits:5, catchTime:15},
+ {key:2, name:"渐入佳境", types:7,  groups:12, layers:3, prefer:0.68, openLimit:4, skin:"shades",    satietyRatio:0.8,  catchHits:6, catchTime:14},
+ {key:3, name:"大鹅警觉", types:9,  groups:18, layers:4, prefer:0.58, openLimit:4, skin:"skirt",     satietyRatio:0.75, catchHits:6, catchTime:13},
+ {key:4, name:"层层叠叠", types:11, groups:24, layers:5, prefer:0.5,  openLimit:5, skin:"milktea",   satietyRatio:0.72, catchHits:7, catchTime:12},
+ {key:5, name:"终极鹅局", types:13, groups:30, layers:6, prefer:0.44, openLimit:5, skin:"strawberry",satietyRatio:0.72, catchHits:8, catchTime:12}
+];
+function todayKey(){
+  var d=new Date();
+  return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+}
+function dailyLevel(){
+  var d=new Date();
+  return {key:"daily", name:"每日挑战", sub:(d.getMonth()+1)+"月"+d.getDate()+"日 · 今日大鹅",
+          types:10, groups:21, layers:5, prefer:0.55, openLimit:4, skin:"cloud", seed:todayKey(),
+          satietyRatio:0.73, catchHits:7, catchTime:13};
+}
+
+/* ================= rng ================= */
+function mulberry32(seed){
+  var a = seed>>>0;
+  return function(){
+    a|=0; a=(a+0x6D2B79F5)|0;
+    var t=Math.imul(a^(a>>>15),1|a);
+    t=(t+Math.imul(t^(t>>>7),61|t))^t;
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+function shuffleArr(arr,rng){
+  for(var i=arr.length-1;i>0;i--){ var j=Math.floor(rng()*(i+1)); var t=arr[i];arr[i]=arr[j];arr[j]=t; }
+  return arr;
+}
+
+/* ================= state ================= */
+var S = {
+  level:null, tiles:[], tray:[], capacity:7, history:[],
+  tools:{shuffle:1,undo:2,slot:1}, moves:0, groupsDone:0, totalGroups:0,
+  startedAt:null, elapsed:0, timerId:null, combo:0, bestCombo:0, lastElimAt:0,
+  flying:0, eliminating:0, over:false, gooseOut:false, sound:true,
+  unlocked:{}, cleared:{}, rng:Math.random,
+  /* the goose, full-time */
+  satiety:0, satietyTarget:28, craving:null, cravingAge:0, fedGroups:0, foodGroups:0,
+  mood:"hungry", bubbleLockUntil:0, bubbleTimer:null,
+  elimsSinceMischief:0, mischiefCount:0, mischiefTimer:null, lastMischiefAt:0,
+  sitting:null, sittingBlocked:{}, pendingSteal:false,
+  catching:false, catchHits:0, catchNeed:5, catchDeadline:0, catchTimer:null, catchMoveTimer:null
+};
+var $ = function(id){ return document.getElementById(id); };
+var boardEl=$("board"), trayEl=$("tray");
+
+/* ================= audio ================= */
+var AC=null;
+function audio(){
+  if(!S.sound) return null;
+  try{
+    if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended") AC.resume();
+    return AC;
+  }catch(e){ return null; }
+}
+function tone(freq,dur,type,vol,when,slideTo){
+  var ac=audio(); if(!ac) return;
+  var t=ac.currentTime+(when||0);
+  var o=ac.createOscillator(), g=ac.createGain();
+  o.type=type||"sine"; o.frequency.setValueAtTime(freq,t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(vol||0.16,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t); o.stop(t+dur+0.02);
+}
+function sfx(name){
+  if(name==="pick") tone(620+Math.random()*160,0.09,"sine",0.12,0,900);
+  else if(name==="elim"){ tone(784,0.12,"sine",0.16); tone(988,0.12,"sine",0.16,0.07); tone(1319,0.2,"sine",0.18,0.14); }
+  else if(name==="bad"){ tone(220,0.25,"triangle",0.16,0,150); }
+  else if(name==="tool"){ tone(523,0.1,"sine",0.14); tone(784,0.16,"sine",0.14,0.08); }
+  else if(name==="honk"){ tone(392,0.16,"sawtooth",0.1,0,262); tone(392,0.22,"sawtooth",0.1,0.2,233); }
+  else if(name==="peck"){ tone(980,0.07,"square",0.06,0,620); tone(980,0.07,"square",0.06,0.11,620); tone(1240,0.12,"sine",0.12,0.22,1560); }
+  else if(name==="steal"){ tone(659,0.1,"sawtooth",0.07,0,880); tone(880,0.16,"sawtooth",0.07,0.12,587); }
+  else if(name==="sit"){ tone(330,0.2,"sine",0.16,0,196); tone(392,0.14,"sawtooth",0.08,0.18,262); }
+  else if(name==="grab"){ tone(440+Math.random()*220,0.12,"sawtooth",0.09,0,294); }
+  else if(name==="win"){ [523,659,784,1047,1319].forEach(function(f,i){ tone(f,0.24,"sine",0.17,i*0.11); }); }
+}
+function buzz(ms){ if(navigator.vibrate) try{ navigator.vibrate(ms); }catch(e){} }
+
+/* ================= generation ================= */
+function genPositions(cfg,rng){
+  var cols=6, rows=6, total=cfg.groups*3;
+  // distribute tiles across layers, bottom heavier
+  var weights=[], wsum=0, i;
+  for(i=0;i<cfg.layers;i++){ var w=cfg.layers-i+1.4; weights.push(w); wsum+=w; }
+  var counts=weights.map(function(w){ return Math.max(3,Math.round(total*w/wsum)); });
+  var diff=total-counts.reduce(function(a,b){return a+b;},0);
+  counts[0]+=diff;
+  var positions=[];
+  for(var layer=0;layer<cfg.layers;layer++){
+    var off=(layer%2)*0.5;
+    var cells=[];
+    for(var r=0;r<rows;r++) for(var c=0;c<cols;c++) cells.push([c,r]);
+    shuffleArr(cells,rng);
+    // spread picks: prefer cells far from already-picked in this layer when sparse
+    var picked=[];
+    var want=Math.min(counts[layer],cells.length);
+    for(var k=0;k<cells.length && picked.length<want;k++){
+      var cell=cells[k];
+      if(picked.length<want-2 && rng()<0.75){
+        var tooClose=picked.some(function(p){ return Math.abs(p[0]-cell[0])+Math.abs(p[1]-cell[1])<2; });
+        if(tooClose && cells.length-k>want-picked.length) continue;
+      }
+      picked.push(cell);
+    }
+    while(picked.length<want) picked.push(cells[picked.length]);
+    picked.forEach(function(cell){
+      var x=cell[0]+off*0.82+(rng()-0.5)*0.14;
+      var y=cell[1]*0.92+off*0.36+(rng()-0.5)*0.12;
+      x=Math.max(0,Math.min(cols-1.02,x));
+      y=Math.max(0,Math.min(rows*0.92-0.85,y));
+      positions.push({x:x,y:y,layer:layer});
+    });
+  }
+  return positions;
+}
+function overlaps(a,b){ return Math.abs(a.x-b.x)<0.82 && Math.abs(a.y-b.y)<0.82; }
+function removalOrder(positions,rng){
+  var alive=positions.map(function(p,i){ return i; });
+  var order=[];
+  while(alive.length){
+    var free=alive.filter(function(i){
+      return !alive.some(function(j){ return j!==i && positions[j].layer>positions[i].layer && overlaps(positions[i],positions[j]); });
+    });
+    // prefer top layers, some randomness
+    free.sort(function(a,b){ return positions[b].layer-positions[a].layer; });
+    var pool=free.slice(0,Math.max(1,Math.ceil(free.length*0.6)));
+    var pick=pool[Math.floor(rng()*pool.length)];
+    order.push(pick);
+    alive.splice(alive.indexOf(pick),1);
+  }
+  return order;
+}
+/* Build a type sequence (aligned with removal order) that a careful player
+   can clear without the tray overflowing. initialTray = {type:count}. */
+function buildSequence(typeCounts,initialTray,capacity,cfg,rng){
+  for(var attempt=0;attempt<60;attempt++){
+    var remaining={}, total=0, t;
+    for(t in typeCounts){ remaining[t]=typeCounts[t]; total+=typeCounts[t]; }
+    var tray={}, traySize=0;
+    for(t in initialTray){ if(initialTray[t]>0){ tray[t]=initialTray[t]; traySize+=initialTray[t]; } }
+    var seq=[], ok=true;
+    while(total>0){
+      var candidates=Object.keys(remaining).filter(function(k){ return remaining[k]>0; });
+      var inTray=candidates.filter(function(k){ return tray[k]>0; });
+      var completing=inTray.filter(function(k){ return tray[k]===2; });
+      var choice=null;
+      if(traySize>=capacity-1){
+        // must complete a triple now
+        if(!completing.length){ ok=false; break; }
+        choice=completing[Math.floor(rng()*completing.length)];
+      } else if(inTray.length && rng()<cfg.prefer){
+        var weighted=[];
+        inTray.forEach(function(k){ weighted.push(k); if(tray[k]===2){ weighted.push(k); weighted.push(k); } });
+        choice=weighted[Math.floor(rng()*weighted.length)];
+      } else {
+        var fresh=candidates.filter(function(k){ return !tray[k]; });
+        if(fresh.length && traySize<cfg.openLimit && Object.keys(tray).length<5){
+          choice=fresh[Math.floor(rng()*fresh.length)];
+        } else if(inTray.length){
+          choice=inTray[Math.floor(rng()*inTray.length)];
+        } else if(fresh.length){
+          choice=fresh[Math.floor(rng()*fresh.length)];
+        }
+      }
+      if(!choice){ ok=false; break; }
+      seq.push(choice);
+      remaining[choice]--; total--;
+      tray[choice]=(tray[choice]||0)+1; traySize++;
+      if(tray[choice]===3){ delete tray[choice]; traySize-=3; }
+      if(traySize>=capacity){ ok=false; break; }
+    }
+    if(ok && traySize===0) return seq;
+    if(ok && total===0 && attempt>30) return seq;
+  }
+  // fallback: plain shuffled triples
+  var seq2=[];
+  Object.keys(typeCounts).forEach(function(k){ for(var i=0;i<typeCounts[k];i++) seq2.push(k); });
+  return shuffleArr(seq2,rng);
+}
+function genLevel(cfg){
+  var rng = cfg.seed ? mulberry32(cfg.seed) : Math.random;
+  S.rng = rng;
+  var positions=genPositions(cfg,rng);
+  var order=removalOrder(positions,rng);
+  // assign group counts across types
+  var typeIds=TYPE_ORDER.slice(0,cfg.types);
+  var typeCounts={};
+  typeIds.forEach(function(id){ typeCounts[id]=0; });
+  for(var g=0;g<cfg.groups;g++) typeCounts[typeIds[g%cfg.types]]+=3;
+  S.foodGroups=cfg.groups; /* every group in the pot is food */
+  var seq=buildSequence(typeCounts,{},7,cfg,rng);
+  var tiles=positions.map(function(p,i){
+    return {id:i,x:p.x,y:p.y,layer:p.layer,type:null,removed:false,el:null};
+  });
+  order.forEach(function(posIdx,i){ tiles[posIdx].type=seq[i]; });
+  return tiles;
+}
+
+/* ================= rendering ================= */
+function fmtTime(sec){
+  var m=Math.floor(sec/60), s=sec%60;
+  return m+":"+(s<10?"0":"")+s;
+}
+function renderLevelBar(){
+  var bar=$("levelBar"); bar.innerHTML="";
+  LEVELS.forEach(function(cfg){
+    var b=document.createElement("button");
+    b.className="lv-btn"+(S.level && S.level.key===cfg.key?" on":"");
+    b.innerHTML='<span class="n">'+cfg.key+(S.cleared[cfg.key]?' <span class="done">✓</span>':"")+'</span><span class="t">'+cfg.name+'</span>';
+    b.setAttribute("aria-label","第"+cfg.key+"关 "+cfg.name);
+    b.onclick=function(){ startLevel(cfg); };
+    bar.appendChild(b);
+  });
+  var d=dailyLevel();
+  var db=document.createElement("button");
+  db.className="lv-btn daily"+(S.level && S.level.key==="daily"?" on":"");
+  db.innerHTML='<span class="n">每日挑战'+(S.cleared.daily?" ✓":"")+'</span><span class="t">'+d.sub+' · 所有人同一局</span>';
+  db.onclick=function(){ startLevel(dailyLevel()); };
+  bar.appendChild(db);
+}
+function isCovered(tile){
+  if(S.sitting && S.sittingBlocked[tile.id]) return true;
+  return S.tiles.some(function(o){
+    return !o.removed && o.layer>tile.layer && overlaps(tile,o);
+  });
+}
+function renderBoard(animateIn){
+  boardEl.querySelectorAll(".tile").forEach(function(el){ el.remove(); });
+  var sorted=S.tiles.slice().sort(function(a,b){ return a.layer-b.layer || a.y-b.y; });
+  sorted.forEach(function(tile,idx){
+    if(tile.removed) return;
+    var el=document.createElement("button");
+    el.className="tile"+(animateIn?" pop-in":"");
+    el.style.left=(tile.x/6*100)+"%";
+    el.style.top=(tile.y/5.75*100)+"%";
+    el.style.zIndex=10+tile.layer*10+Math.round(tile.y);
+    if(animateIn) el.style.animationDelay=Math.min(idx*14,420)+"ms";
+    var item=ITEM_BY_ID[tile.type];
+    el.style.setProperty("--tint",item.tint);
+    el.style.setProperty("--edge",item.edge);
+    el.innerHTML=itemSVG(tile.type);
+    el.dataset.tileId=tile.id;
+    el.setAttribute("aria-label",item.name);
+    el.onclick=function(){ pickTile(tile); };
+    tile.el=el;
+    boardEl.appendChild(el);
+  });
+  refreshCovered();
+}
+function refreshCovered(){
+  S.tiles.forEach(function(tile){
+    if(tile.removed||!tile.el) return;
+    var cov=isCovered(tile);
+    tile.covered=cov;
+    tile.el.classList.toggle("covered",cov);
+    tile.el.disabled=cov;
+    tile.el.tabIndex=cov?-1:0;
+    if(cov) tile.el.setAttribute("aria-hidden","true");
+    else tile.el.removeAttribute("aria-hidden");
+  });
+}
+function renderTray(landIndex,boomTypes){
+  trayEl.innerHTML="";
+  for(var i=0;i<S.capacity;i++){
+    var slot=document.createElement("div");
+    slot.className="slot";
+    var entry=S.tray[i];
+    if(entry){
+      var item=ITEM_BY_ID[entry.type];
+      slot.classList.add("filled");
+      slot.style.setProperty("--tint",item.tint);
+      slot.style.setProperty("--edge",item.edge);
+      slot.innerHTML=itemSVG(entry.type);
+      if(i===landIndex) slot.classList.add("land");
+      if(boomTypes && entry.type===boomTypes) slot.classList.add("boom");
+    }
+    trayEl.appendChild(slot);
+  }
+  var tc=$("trayCount");
+  tc.textContent=S.tray.length+" / "+S.capacity;
+  tc.className=S.tray.length>=S.capacity-1?"warn":"";
+}
+function satietyRatio(){ return S.satietyTarget?Math.min(1,S.satiety/S.satietyTarget):0; }
+function defaultMood(){
+  var r=satietyRatio();
+  if(r>=1) return "stuffed";
+  if(r>=0.68) return "happy";
+  if(r>=0.32) return "normal";
+  return "hungry";
+}
+function renderGoose(mood){
+  mood=mood||defaultMood();
+  if(S.mood===mood && $("heroGoose").innerHTML) return;
+  S.mood=mood;
+  $("heroGoose").innerHTML=gooseSVG(S.level?S.level.skin:"plain",mood);
+}
+function say(text,mood,dur){
+  $("taunt").textContent=text;
+  if(mood) renderGoose(mood);
+  S.bubbleLockUntil=Date.now()+(dur||2600);
+  clearTimeout(S.bubbleTimer);
+  S.bubbleTimer=setTimeout(function(){
+    if(S.over||S.catching) return;
+    renderGoose(defaultMood());
+    $("taunt").textContent=defaultLine();
+  },dur||2600);
+}
+function defaultLine(){
+  if(S.sitting) return "这锅坐着真舒服，嘎";
+  var r=satietyRatio();
+  if(r>=1) return "吃饱啦…但你抓得住我吗？";
+  if(r>=0.75) return "快饱了快饱了，再来一点";
+  if(r>=0.45) return "嗯嗯，继续喂，别停";
+  if(r>=0.18) return "才这么点？塞牙缝呢";
+  return S.craving?("嘎！我想吃"+ITEM_BY_ID[S.craving].name):"嘎！我饿了，快喂我";
+}
+function gooseAnim(cls){
+  var el=$("heroGoose");
+  el.classList.remove("peck","shake","hop","lunge");
+  void el.offsetWidth;
+  el.classList.add(cls);
+  setTimeout(function(){ el.classList.remove(cls); },760);
+}
+function pickCraving(exclude){
+  var counts={};
+  S.tiles.forEach(function(t){ if(!t.removed) counts[t.type]=(counts[t.type]||0)+1; });
+  S.tray.forEach(function(e){ counts[e.type]=(counts[e.type]||0)+1; });
+  var ids=Object.keys(counts).filter(function(id){ return counts[id]>=2; });
+  if(!ids.length) ids=Object.keys(counts);
+  if(!ids.length){ S.craving=null; return null; }
+  var pool=ids.filter(function(id){ return id!==exclude; });
+  if(!pool.length) pool=ids;
+  S.craving=pool[Math.floor(Math.random()*pool.length)];
+  return S.craving;
+}
+function updateStats(){
+  var left=S.tiles.filter(function(t){return !t.removed;}).length;
+  $("stLeft").textContent=left;
+  $("stGroups").textContent=S.fedGroups+" 组";
+  $("stCombo").textContent=S.combo>1?("x"+S.combo):"—";
+  $("cntShuffle").textContent=S.tools.shuffle;
+  $("cntUndo").textContent=S.tools.undo;
+  $("cntSlot").textContent=S.tools.slot;
+  $("toolShuffle").disabled=S.tools.shuffle<=0||S.over||S.gooseOut||left===0;
+  $("toolSlot").disabled=S.tools.slot<=0||S.over||S.gooseOut;
+  $("toolUndo").disabled=!canUndo();
+  /* satiety + craving */
+  $("satietyText").textContent=S.satiety+" / "+S.satietyTarget;
+  $("satietyFill").style.width=Math.round(satietyRatio()*100)+"%";
+  $("satietyBar").classList.toggle("full",satietyRatio()>=1);
+  $("satietyBar").setAttribute("aria-valuemax",S.satietyTarget);
+  $("satietyBar").setAttribute("aria-valuenow",S.satiety);
+  var chip=$("cravingChip");
+  if(satietyRatio()>=1){
+    chip.innerHTML="🎉 <span>喂饱啦！它肯跟你走了——抓住乱跑的它！</span>";
+  } else if(S.craving){
+    chip.innerHTML='<span class="cicon">'+itemSVG(S.craving)+'</span><span>它正想吃 <b>'+ITEM_BY_ID[S.craving].name+'</b>，消一组 <span class="bonus">饱食 +'+CRAVE_GAIN+'</span>（其他食物 +'+FEED_GAIN+'）</span>';
+  } else {
+    chip.innerHTML="<span>锅里没吃的了，它正眼巴巴看着你…</span>";
+  }
+  var skin=SKINS.filter(function(s){return s.id===(S.level&&S.level.skin);})[0];
+  var r=satietyRatio();
+  var state=r>=1?"吃饱啦":(r>=0.68?"快饱了":(r>=0.32?"半饱":"饿着呢"));
+  $("gooseName").textContent=(skin?skin.name:"大鹅")+" · "+state;
+  $("mischiefHint").textContent=S.sitting?"它坐进锅里了！点它 3 下":
+    (S.catching?"抓住它！连点大鹅":(S.mischiefCount?"它已经捣乱 "+S.mischiefCount+" 次了":"小心它捣乱"));
+  if(Date.now()>S.bubbleLockUntil && !S.catching){
+    renderGoose(defaultMood());
+    $("taunt").textContent=defaultLine();
+  }
+}
+function startTimer(){
+  stopTimer();
+  S.timerId=setInterval(function(){
+    if(S.startedAt && !S.over){
+      S.elapsed=Math.floor((Date.now()-S.startedAt)/1000);
+      $("stTime").textContent=fmtTime(S.elapsed);
+    }
+  },500);
+}
+function stopTimer(){ if(S.timerId){ clearInterval(S.timerId); S.timerId=null; } }
+
+/* ================= game flow ================= */
+function clearGooseTimers(){
+  clearTimeout(S.mischiefTimer); S.mischiefTimer=null;
+  clearTimeout(S.bubbleTimer);
+  clearInterval(S.catchTimer); S.catchTimer=null;
+  clearTimeout(S.catchMoveTimer); S.catchMoveTimer=null;
+  if(S.sitting){ clearTimeout(S.sitting.timer); S.sitting=null; }
+  S.sittingBlocked={};
+  boardEl.querySelectorAll(".sitting-goose").forEach(function(el){ el.remove(); });
+  boardEl.classList.remove("catching");
+  $("heroGoose").classList.remove("away");
+}
+function startLevel(cfg){
+  stopTimer();
+  clearGooseTimers();
+  S.level=cfg;
+  S.tiles=genLevel(cfg);
+  S.tray=[]; S.capacity=7; S.history=[];
+  S.tools={shuffle:1,undo:2,slot:1};
+  S.moves=0; S.groupsDone=0; S.totalGroups=cfg.groups;
+  S.startedAt=null; S.elapsed=0; S.combo=0; S.bestCombo=0; S.lastElimAt=0;
+  S.flying=0; S.eliminating=0; S.over=false; S.gooseOut=false; S.catching=false;
+  S.satiety=0; S.fedGroups=0;
+  S.satietyTarget=Math.max(18,Math.round(S.foodGroups*FEED_GAIN*(cfg.satietyRatio||0.75)));
+  S.elimsSinceMischief=0; S.mischiefCount=0; S.lastMischiefAt=0; S.pendingSteal=false;
+  S.mood=""; S.bubbleLockUntil=0;
+  pickCraving(null);
+  $("stTime").textContent="0:00";
+  $("levelPill").textContent = cfg.key==="daily"
+    ? "每日挑战 · "+cfg.sub
+    : "第 "+cfg.key+" 关 · "+cfg.name;
+  renderGoose("hungry");
+  $("gooseStage").classList.remove("show");
+  hideOverlays();
+  renderLevelBar();
+  renderBoard(true);
+  renderTray();
+  updateStats();
+  say("嘎！我饿了，快消食物喂我","hungry",3400);
+  startTimer();
+}
+function hideOverlays(){
+  ["winOverlay","loseOverlay","galleryOverlay"].forEach(function(id){ $(id).classList.remove("show"); });
+}
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove("show"); },2100);
+}
+
+function pickTile(tile){
+  if(S.over||S.gooseOut||tile.removed) return;
+  if(isCovered(tile)){
+    buzz(30);
+    tile.el.animate(
+      [{transform:"translateX(0)"},{transform:"translateX(-3px)"},{transform:"translateX(3px)"},{transform:"translateX(0)"}],
+      {duration:180});
+    if(S.sitting&&S.sittingBlocked[tile.id]){
+      toast("大鹅正坐在上面！连点它 3 下赶走");
+      say("嘎嘎，这块归我坐","mischief",1800);
+    } else {
+      toast("被压住了，先拿上面亮着的");
+    }
+    return;
+  }
+  if(!S.startedAt) S.startedAt=Date.now();
+  S.moves++;
+  if(tile.type===S.craving && Date.now()>S.bubbleLockUntil){
+    say("对对对，就是这个！","happy",1500);
+  }
+  tile.removed=true;
+  var fromRect=tile.el.getBoundingClientRect();
+  tile.el.classList.add("gone");
+  setTimeout(function(){ if(tile.el) tile.el.remove(); },200);
+  refreshCovered();
+  sfx("pick"); buzz(12);
+  flyToTray(tile,fromRect,function(){ insertIntoTray(tile); });
+  updateStats();
+}
+function flyToTray(tile,fromRect,done){
+  S.flying++;
+  // target: approximate slot position (after grouping insert)
+  var insertAt=insertIndexFor(tile.type);
+  var slots=trayEl.children;
+  var target=slots[Math.min(insertAt,S.capacity-1)];
+  var toRect=target?target.getBoundingClientRect():trayEl.getBoundingClientRect();
+  var clone=document.createElement("div");
+  clone.className="fly-clone";
+  var item=ITEM_BY_ID[tile.type];
+  clone.style.setProperty("--tint",item.tint);
+  clone.innerHTML=itemSVG(tile.type);
+  clone.style.left=fromRect.left+"px"; clone.style.top=fromRect.top+"px";
+  clone.style.width=fromRect.width+"px"; clone.style.height=fromRect.height+"px";
+  document.body.appendChild(clone);
+  var dx=(toRect.left+toRect.width/2)-(fromRect.left+fromRect.width/2);
+  var dy=(toRect.top+toRect.height/2)-(fromRect.top+fromRect.height/2);
+  var scale=toRect.width/fromRect.width;
+  var anim=clone.animate([
+    {transform:"translate(0,0) scale(1) rotate(0deg)"},
+    {transform:"translate("+(dx*0.5)+"px,"+(dy*0.5-46)+"px) scale("+((1+scale)/2)+") rotate(-6deg)",offset:0.55},
+    {transform:"translate("+dx+"px,"+dy+"px) scale("+scale+") rotate(0deg)"}
+  ],{duration:300,easing:"cubic-bezier(.3,.7,.4,1)"});
+  var finish=function(){ clone.remove(); S.flying--; done(); };
+  if(anim && anim.finished && anim.finished.then) anim.finished.then(finish).catch(finish);
+  else setTimeout(finish,310);
+}
+function insertIndexFor(type){
+  var last=-1;
+  S.tray.forEach(function(e,i){ if(e.type===type) last=i; });
+  return last>=0?last+1:S.tray.length;
+}
+function insertIntoTray(tile){
+  var idx=insertIndexFor(tile.type);
+  S.tray.splice(idx,0,{type:tile.type,tileId:tile.id});
+  var count=S.tray.filter(function(e){return e.type===tile.type;}).length;
+  var eliminated=false;
+  renderTray(idx);
+  if(count===3){
+    eliminated=true;
+    S.eliminating++;
+    setTimeout(function(){ eliminate(tile.type); },190);
+  }
+  S.history.push({tileId:tile.id,type:tile.type,eliminated:eliminated});
+  updateStats();
+  if(!eliminated){
+    maybePendingSteal();
+    checkEnd();
+  }
+}
+var FEED_LINES=["啄啄啄…好吃！","嘎！这一口香","嗯嗯嗯，再来一组","吃到了吃到了！"];
+var CRAVE_LINES=["就是这个味儿！嘎嘎嘎","啊呜——太满足了","你懂我！最爱这个"];
+function eliminate(type){
+  var slots=trayEl.children;
+  var centers=[];
+  S.tray.forEach(function(e,i){
+    if(e.type===type && slots[i]){
+      var r=slots[i].getBoundingClientRect();
+      centers.push({x:r.left+r.width/2,y:r.top+r.height/2});
+    }
+  });
+  renderTray(-1,type);
+  sfx("elim"); buzz([18,40,28]);
+  var now=Date.now();
+  S.combo=(now-S.lastElimAt<4500)?S.combo+1:1;
+  S.lastElimAt=now;
+  S.bestCombo=Math.max(S.bestCombo,S.combo);
+  var colors=["#ff8fab","#57c99a","#ffd166","#7ec3ea","#cdbcf2"];
+  centers.forEach(function(c){ burst(c.x,c.y,colors); });
+  if(centers.length){
+    var mid=centers[1]||centers[0];
+    floater(mid.x,mid.y-26, S.combo>1?("啵！连喂 x"+S.combo):"啵！消除一组");
+  }
+  /* the goose leans over from the pot edge and pecks at what you cleared */
+  var before=S.satiety, wasCraving=(type===S.craving);
+  var gain=wasCraving?CRAVE_GAIN:FEED_GAIN;
+  if(S.combo>=3) gain+=2;
+  S.fedGroups++;
+  S.satiety=Math.min(S.satietyTarget,S.satiety+gain);
+  var gooseRect=$("heroGoose").getBoundingClientRect();
+  var beakX=gooseRect.left+gooseRect.width*0.82, beakY=gooseRect.top+gooseRect.height*0.34;
+  gooseAnim("peck"); sfx("peck");
+  burst(beakX,beakY,wasCraving?["#ff8fab","#ffd166","#ffffff"]:["#ffd166","#ffb703","#fff3d6"],wasCraving?22:13);
+  floater(beakX,beakY-24,"饱食 +"+gain);
+  if(S.satiety>=S.satietyTarget){
+    say("嗝——吃饱啦！我肯跟你走…抓得住再说","stuffed",3200);
+    gooseAnim("hop");
+  } else if(before<S.satietyTarget*0.75&&S.satiety>=S.satietyTarget*0.75){
+    say("快饱了快饱了，就差一点！","happy",2800);
+  } else if(before<S.satietyTarget*0.45&&S.satiety>=S.satietyTarget*0.45){
+    say("半饱了，继续继续","happy",2600);
+  } else {
+    var lines=wasCraving?CRAVE_LINES:FEED_LINES;
+    say(lines[Math.floor(Math.random()*lines.length)],"happy",2400);
+  }
+  if(wasCraving){ S.cravingAge=0; pickCraving(type); }
+  else {
+    S.cravingAge++;
+    if(S.cravingAge>=3 && S.satiety<S.satietyTarget){
+      var oldCraving=S.craving;
+      S.cravingAge=0;
+      pickCraving(oldCraving);
+      if(S.craving&&S.craving!==oldCraving){
+        var newCraving=S.craving;
+        setTimeout(function(){
+          if(!S.over&&!S.catching) say("算了算了，我改想吃"+ITEM_BY_ID[newCraving].name+"了","hungry",2800);
+        },1700);
+      }
+    } else if(S.craving && !S.tiles.some(function(t){return !t.removed&&t.type===S.craving;})
+          && !S.tray.some(function(e){return e.type===S.craving;})) pickCraving(null);
+  }
+  updateStats();
+  setTimeout(function(){
+    S.tray=S.tray.filter(function(e){ return e.type!==type; });
+    S.groupsDone++;
+    S.eliminating=Math.max(0,S.eliminating-1);
+    renderTray();
+    updateStats();
+    if(S.satiety>=S.satietyTarget && !S.catching && !S.over){
+      if(S.flying===0&&S.eliminating===0) startCatch();
+      else checkEnd();
+      return;
+    }
+    maybeMischief();
+    checkEnd();
+  },330);
+}
+function checkEnd(){
+  if(S.over||S.catching) return;
+  if(S.satiety>=S.satietyTarget && S.flying===0 && S.eliminating===0){
+    startCatch();
+    return;
+  }
+  var left=S.tiles.filter(function(t){return !t.removed;}).length;
+  if(left===0 && S.tray.length===0 && S.flying===0 && S.eliminating===0){
+    /* pot is empty but the goose is still hungry: it fetches snacks */
+    spawnSnacks();
+    return;
+  }
+  if(S.tray.length>=S.capacity && S.flying===0 && S.eliminating===0){
+    lose();
+  }
+}
+function remainingFoodPotential(){
+  var n=S.tiles.filter(function(t){return !t.removed;}).length+S.tray.length;
+  return Math.floor(n/3)*FEED_GAIN;
+}
+function spawnSnacks(){
+  var pool=TYPE_ORDER.slice(0,S.level.types);
+  var first=S.craving&&pool.indexOf(S.craving)>=0?S.craving:pool[Math.floor(Math.random()*pool.length)];
+  var second=pool.filter(function(id){return id!==first;})[0]||first;
+  var maxLayer=S.tiles.reduce(function(m,t){return Math.max(m,t.layer);},0);
+  [first,second].forEach(function(type,gi){
+    for(var i=0;i<3;i++){
+      var tile={
+        id:S.tiles.length,
+        x:0.4+Math.random()*4.2, y:0.4+Math.random()*3.9,
+        layer:maxLayer+1+gi, type:type, removed:false, el:null
+      };
+      S.tiles.push(tile);
+    }
+    S.totalGroups++;
+  });
+  pickCraving(null);
+  renderBoard(true);
+  say("还没吃饱！我又叼来两组吃的，继续喂","hungry",3400);
+  toast("大鹅叼来了加餐：再喂它一点");
+  sfx("honk"); buzz([30,50,30]);
+  updateStats();
+}
+
+/* ================= the goose makes trouble ================= */
+function maybeMischief(){
+  if(S.over||S.catching||S.gooseOut) return;
+  S.elimsSinceMischief++;
+  var threshold=2;
+  if(S.elimsSinceMischief<threshold) return;
+  if(S.sitting||S.mischiefTimer) return;
+  var left=S.tiles.filter(function(t){return !t.removed;}).length;
+  if(left<9) return;
+  S.elimsSinceMischief=0;
+  say("嘎嘎嘎…我要捣乱啦","mischief",1500);
+  gooseAnim("hop");
+  sfx("steal");
+  clearTimeout(S.mischiefTimer);
+  S.mischiefTimer=setTimeout(function(){ doMischief(0); },1050);
+}
+function doMischief(retries){
+  if(S.over||S.catching||S.gooseOut) return;
+  if(S.eliminating>0){
+    if(retries<8) S.mischiefTimer=setTimeout(function(){ doMischief(retries+1); },400);
+    else S.mischiefTimer=null;
+    return;
+  }
+  S.mischiefTimer=null;
+  var wantSit=(S.mischiefCount%2===0);
+  var did=false;
+  if(wantSit) did=sitOnPot()||stealFromTray();
+  else if(S.tray.length>=2) did=stealFromTray();
+  else { S.pendingSteal=true; say("嘎嘎，我盯上你槽位里的东西了","mischief",2600); }
+  if(did){
+    S.mischiefCount++;
+    S.lastMischiefAt=Date.now();
+    updateStats();
+  } else if(!S.pendingSteal){
+    S.elimsSinceMischief=1;
+  }
+}
+function sitOnPot(){
+  if(S.sitting) return false;
+  var free=S.tiles.filter(function(t){return !t.removed&&!isCovered(t);});
+  if(free.length<6) return false;
+  var shuffled=shuffleArr(free.slice(),Math.random);
+  for(var k=0;k<shuffled.length;k++){
+    var center=shuffled[k];
+    var blocked=S.tiles.filter(function(t){
+      return !t.removed && Math.abs(t.x-center.x)<1.05 && Math.abs(t.y-center.y)<1.05;
+    });
+    var blockedFree=blocked.filter(function(t){ return free.indexOf(t)>=0; }).length;
+    if(blockedFree<1||blockedFree>free.length-3) continue;
+    S.sittingBlocked={};
+    blocked.forEach(function(t){ S.sittingBlocked[t.id]=true; });
+    var el=document.createElement("button");
+    el.className="sitting-goose";
+    el.setAttribute("aria-label","大鹅坐在物件上，连点 3 下赶走它");
+    el.style.left=((center.x+0.5)/6*100)+"%";
+    el.style.top=((center.y+0.5)/5.75*100)+"%";
+    el.innerHTML='<span class="sit-bubble">嘎！这块归我坐 · 点我 3 下</span>'+gooseSVG(S.level.skin,"mischief");
+    boardEl.appendChild(el);
+    S.sitting={el:el,taps:0,timer:setTimeout(function(){ endSit(false); },9500)};
+    el.onclick=function(){
+      if(!S.sitting) return;
+      S.sitting.taps++;
+      buzz(20); sfx("grab");
+      el.classList.remove("shaken"); void el.offsetWidth; el.classList.add("shaken");
+      var leftTaps=3-S.sitting.taps;
+      if(leftTaps>0){
+        el.querySelector(".sit-bubble").textContent="哎哟！再点 "+leftTaps+" 下我才走";
+        say("哎哟，别扒拉我","annoyed",1400);
+      } else {
+        endSit(true);
+      }
+    };
+    $("heroGoose").classList.add("away");
+    refreshCovered();
+    sfx("sit"); buzz([40,40,40]);
+    say("锅里暖和，我坐会儿——挡住的物件你拿不到咯","mischief",3400);
+    toast("大鹅坐进锅里挡物件了！连点它 3 下赶走");
+    updateStats();
+    return true;
+  }
+  return false;
+}
+function endSit(shooed){
+  if(!S.sitting) return;
+  clearTimeout(S.sitting.timer);
+  var el=S.sitting.el;
+  S.sitting=null; S.sittingBlocked={};
+  el.animate(
+    [{transform:"translate(-50%,-58%) scale(1)",opacity:1},
+     {transform:"translate(-50%,-150%) scale(.7) rotate(-8deg)",opacity:0}],
+    {duration:420,easing:"ease-in"});
+  setTimeout(function(){ el.remove(); },440);
+  $("heroGoose").classList.remove("away");
+  refreshCovered();
+  gooseAnim("hop");
+  sfx("honk"); buzz(25);
+  say(shooed?"好啦好啦，我回锅边站着":"坐够了，嘎。继续喂我","normal",2600);
+  updateStats();
+  checkEnd();
+}
+function maybePendingSteal(){
+  if(!S.pendingSteal||S.over||S.catching||S.sitting) return;
+  if(S.tray.length<2) return;
+  say("嘎！槽位里那个，我要叼走啦","mischief",1600);
+  gooseAnim("hop"); sfx("steal");
+  clearTimeout(S.mischiefTimer);
+  S.mischiefTimer=setTimeout(function(){
+    S.mischiefTimer=null;
+    if(S.over||S.catching) { S.pendingSteal=false; return; }
+    if(S.flying>0||S.eliminating>0){ maybePendingStealRetry(); return; }
+    if(S.tray.length<2){
+      S.pendingSteal=false;
+      say("哼，消得真快，没叼着","annoyed",2400);
+      return;
+    }
+    S.pendingSteal=false;
+    if(stealFromTray()){
+      S.mischiefCount++;
+      S.lastMischiefAt=Date.now();
+      updateStats();
+    }
+  },850);
+}
+function maybePendingStealRetry(){
+  clearTimeout(S.mischiefTimer);
+  S.mischiefTimer=setTimeout(function(){
+    if(!S.pendingSteal||S.over||S.catching) return;
+    if(S.flying>0||S.eliminating>0){ maybePendingStealRetry(); return; }
+    maybePendingSteal();
+  },600);
+}
+function stealFromTray(){
+  if(S.tray.length<2) return false;
+  var counts={};
+  S.tray.forEach(function(e){ counts[e.type]=(counts[e.type]||0)+1; });
+  var idx=-1;
+  /* prefer breaking up a pair the player was about to complete */
+  for(var i=0;i<S.tray.length;i++){ if(counts[S.tray[i].type]===2){ idx=i; break; } }
+  if(idx<0) idx=Math.floor(Math.random()*S.tray.length);
+  var entry=S.tray[idx];
+  var slotEl=trayEl.children[idx];
+  var fromRect=slotEl?slotEl.getBoundingClientRect():trayEl.getBoundingClientRect();
+  S.tray.splice(idx,1);
+  S.history=S.history.filter(function(h){ return h.tileId!==entry.tileId; });
+  renderTray();
+  gooseAnim("lunge"); sfx("steal"); buzz([30,40,30]);
+  var item=ITEM_BY_ID[entry.type];
+  say("嘎！这个"+item.name+"我先叼走藏起来","mischief",3000);
+  toast("大鹅叼走了槽位里的「"+item.name+"」，藏回锅里了");
+  /* fly the stolen item from the tray to the goose's beak */
+  var gooseRect=$("heroGoose").getBoundingClientRect();
+  var clone=document.createElement("div");
+  clone.className="fly-clone";
+  clone.style.setProperty("--tint",item.tint);
+  clone.innerHTML=itemSVG(entry.type);
+  clone.style.left=fromRect.left+"px"; clone.style.top=fromRect.top+"px";
+  clone.style.width=fromRect.width+"px"; clone.style.height=fromRect.height+"px";
+  document.body.appendChild(clone);
+  var dx=(gooseRect.left+gooseRect.width*0.82)-(fromRect.left+fromRect.width/2);
+  var dy=(gooseRect.top+gooseRect.height*0.34)-(fromRect.top+fromRect.height/2);
+  var anim=clone.animate([
+    {transform:"translate(0,0) scale(1) rotate(0deg)"},
+    {transform:"translate("+(dx*0.55)+"px,"+(dy*0.55-50)+"px) scale(1.15) rotate(10deg)",offset:0.55},
+    {transform:"translate("+dx+"px,"+dy+"px) scale(.55) rotate(-8deg)"}
+  ],{duration:520,easing:"cubic-bezier(.3,.7,.4,1)"});
+  var dropBack=function(){
+    clone.remove();
+    var tile=S.tiles[entry.tileId];
+    if(tile&&tile.removed){
+      tile.removed=false;
+      tile.x=0.3+Math.random()*4.4;
+      tile.y=0.3+Math.random()*4.1;
+      tile.layer=S.tiles.reduce(function(m,t){return t.removed?m:Math.max(m,t.layer);},0)+1;
+      renderBoard(false);
+      if(tile.el) tile.el.classList.add("returned");
+      var r=tile.el?tile.el.getBoundingClientRect():null;
+      if(r) floater(r.left+r.width/2,r.top-8,"藏这儿了！");
+    }
+    refreshCovered();
+    updateStats();
+    checkEnd();
+  };
+  if(anim&&anim.finished&&anim.finished.then) anim.finished.then(dropBack).catch(dropBack);
+  else setTimeout(dropBack,540);
+  updateStats();
+  return true;
+}
+
+/* ================= catch phase: it runs, you tap ================= */
+function startCatch(){
+  if(S.catching||S.over) return;
+  S.catching=true; S.gooseOut=true;
+  if(S.sitting) endSit(true);
+  S.pendingSteal=false;
+  clearTimeout(S.mischiefTimer);
+  S.catchHits=0;
+  S.catchNeed=S.level.catchHits||6;
+  var secs=S.level.catchTime||13;
+  S.catchDeadline=Date.now()+secs*1000;
+  boardEl.classList.add("catching");
+  var big=$("gooseBig");
+  big.innerHTML=gooseSVG(S.level.skin,"scared");
+  big.style.left="36%"; big.style.top="34%";
+  big.classList.remove("flip");
+  $("gooseStage").classList.add("show");
+  $("heroGoose").classList.add("away");
+  $("catchTip").textContent="瞄准时机，连点大鹅一把抓住它！";
+  updateCatchHud();
+  say("吃饱啦！但我跑得快，抓我呀抓我呀","scared",3000);
+  toast("喂饱了！大鹅满锅乱跑，连点抓住它");
+  sfx("honk"); buzz([30,60,30]);
+  boardEl.scrollIntoView({behavior:"smooth",block:"center"});
+  clearInterval(S.catchTimer);
+  S.catchTimer=setInterval(function(){
+    var remain=S.catchDeadline-Date.now();
+    $("catchTimeFill").style.width=Math.max(0,remain/(secs*1000)*100)+"%";
+    if(remain<=0) failCatch();
+  },90);
+  scheduleCatchMove(650);
+  updateStats();
+}
+function updateCatchHud(){
+  $("catchHits").textContent="连点大鹅抓住它 · "+S.catchHits+" / "+S.catchNeed;
+}
+function moveCatchGoose(){
+  if(!S.catching) return;
+  var big=$("gooseBig");
+  var curLeft=parseFloat(big.style.left)||36;
+  var nextLeft=2+Math.random()*56;
+  var nextTop=18+Math.random()*40;
+  big.classList.toggle("flip",nextLeft<curLeft);
+  big.style.left=nextLeft+"%";
+  big.style.top=nextTop+"%";
+}
+function scheduleCatchMove(delay){
+  clearTimeout(S.catchMoveTimer);
+  S.catchMoveTimer=setTimeout(function(){
+    if(!S.catching) return;
+    moveCatchGoose();
+    var pause=Math.max(430,780-S.catchHits*45);
+    scheduleCatchMove(pause);
+  },delay);
+}
+function catchHit(e){
+  if(e) e.stopPropagation();
+  if(!S.catching||S.over) return;
+  S.catchHits++;
+  updateCatchHud();
+  sfx("grab"); buzz(35);
+  var big=$("gooseBig");
+  var r=big.getBoundingClientRect();
+  burst(r.left+r.width/2,r.top+r.height/2,["#ffffff","#ffd9e4","#ffd166"],14);
+  floater(r.left+r.width/2,r.top+6,S.catchHits>=S.catchNeed?"抓住啦！":("摸到了！"+S.catchHits+"/"+S.catchNeed));
+  if(S.catchHits>=S.catchNeed){
+    catchGoose();
+    return;
+  }
+  $("catchTip").textContent=["嘎？！差一点","哎哟，被摸到了","别追了别追了","再快一点！"][Math.floor(Math.random()*4)];
+  moveCatchGoose();
+  scheduleCatchMove(Math.max(430,780-S.catchHits*45));
+}
+function catchMiss(){
+  if(!S.catching||S.over) return;
+  sfx("steal"); buzz(18);
+  $("catchTip").textContent="没抓到！它躲开了，瞄准再点";
+  moveCatchGoose();
+  scheduleCatchMove(Math.max(430,780-S.catchHits*45));
+}
+function endCatchPhase(){
+  S.catching=false; S.gooseOut=false;
+  clearInterval(S.catchTimer); S.catchTimer=null;
+  clearTimeout(S.catchMoveTimer); S.catchMoveTimer=null;
+  $("gooseStage").classList.remove("show");
+  boardEl.classList.remove("catching");
+  $("heroGoose").classList.remove("away");
+}
+function failCatch(){
+  if(!S.catching) return;
+  endCatchPhase();
+  S.satiety=Math.max(0,S.satietyTarget-16);
+  S.elimsSinceMischief=0;
+  sfx("bad"); setTimeout(function(){ sfx("honk"); },280);
+  buzz([60,50,60]);
+  say("嘎嘎，没抓住我吧？跑饿了，再喂我一点","mischief",3800);
+  toast("大鹅跑掉了！它跑饿了，再喂一组食物就能再抓");
+  if(S.satiety+remainingFoodPotential()<S.satietyTarget) spawnSnacks();
+  updateStats();
+}
+function catchGoose(){
+  if(!S.catching||S.over) return;
+  var bigRect=$("gooseBig").getBoundingClientRect();
+  endCatchPhase();
+  S.gooseOut=true;
+  S.over=true; stopTimer();
+  clearGooseTimers();
+  if(S.startedAt) S.elapsed=Math.floor((Date.now()-S.startedAt)/1000);
+  var skin=SKINS.filter(function(s){return s.id===S.level.skin;})[0];
+  var isNew=!S.unlocked[skin.id];
+  S.unlocked[skin.id]=true;
+  S.cleared[S.level.key]=true;
+  sfx("honk"); setTimeout(function(){ sfx("win"); },260);
+  buzz([40,60,40,60,90]);
+  var r=bigRect;
+  burst(r.left+r.width/2,r.top+r.height/2,["#ff8fab","#ffd166","#57c99a","#ffffff"],34);
+  floater(r.left+r.width/2,r.top+10,"抓到啦！");
+  renderGoose("stuffed");
+  say("好啦好啦，吃饱了就跟你走","stuffed",4000);
+  $("winGoose").innerHTML=gooseSVG(skin.id,"stuffed");
+  $("winTitle").textContent=S.level.key==="daily"?"今日大鹅已抓！":"喂饱并抓住大鹅啦！";
+  $("winSkinTag").textContent=(isNew?"🎉 解锁新皮肤 · ":"已收集 · ")+skin.name;
+  $("winDesc").textContent="你喂了它 "+S.fedGroups+" 组食物，它捣乱了 "+S.mischiefCount+" 次，最后吃饱乱跑还是被你一把抱住。"
+    +(S.level.key==="daily"?"今天的大鹅到手，截图发朋友圈吧。":"");
+  $("winTime").textContent=fmtTime(S.elapsed);
+  $("winMoves").textContent=S.moves;
+  $("winCombo").textContent=S.bestCombo>1?("x"+S.bestCombo):"—";
+  var par=S.level.groups*9;
+  $("winStars").textContent=S.elapsed<=par?"★★★":(S.elapsed<=par*1.9?"★★☆":"★☆☆");
+  var next=nextLevel();
+  $("nextBtn").textContent=next?("下一关 · "+next.name+" →"):"再挑战每日关 →";
+  renderLevelBar();
+  setTimeout(function(){ $("winOverlay").classList.add("show"); },650);
+}
+function nextLevel(){
+  if(S.level.key==="daily") return null;
+  return LEVELS.filter(function(l){return l.key===S.level.key+1;})[0]||null;
+}
+function lose(){
+  S.over=true; stopTimer();
+  S.pendingSteal=false;
+  clearTimeout(S.mischiefTimer);
+  sfx("bad"); setTimeout(function(){ sfx("honk"); },300);
+  buzz([60,50,60]);
+  trayEl.classList.remove("danger"); void trayEl.offsetWidth; trayEl.classList.add("danger");
+  $("loseGoose").innerHTML=gooseSVG(S.level.skin,"mischief");
+  say("嘎嘎，槽位满啦，我还没吃饱呢","mischief",4000);
+  $("reviveSlotBtn").style.display=S.tools.slot>0?"":"none";
+  $("reviveUndoBtn").style.display=(S.tools.undo>0&&canUndo())?"":"none";
+  $("loseDesc").textContent="大鹅在锅边嘎嘎笑：「槽位满啦，我饱食度才 "+S.satiety+"/"+S.satietyTarget+" 呢。」"
+    +((S.tools.slot>0||(S.tools.undo>0&&canUndo()))?"用个道具还能继续喂。":"再来一次吧。");
+  setTimeout(function(){ $("loseOverlay").classList.add("show"); },420);
+  updateStats();
+}
+
+/* ================= tools ================= */
+function canUndo(){
+  if(S.gooseOut||S.flying>0||!S.history.length||S.tools.undo<=0) return false;
+  var last=S.history[S.history.length-1];
+  return !last.eliminated && S.tray.some(function(e){return e.tileId===last.tileId;});
+}
+function doUndo(){
+  if(!canUndo()){ toast("上一步已经消除啦，没法撤回"); return; }
+  var last=S.history.pop();
+  S.tray=S.tray.filter(function(e){return e.tileId!==last.tileId;});
+  var tile=S.tiles[last.tileId];
+  tile.removed=false;
+  S.tools.undo--;
+  S.over=false;
+  hideOverlays();
+  renderBoard(false);
+  renderTray();
+  sfx("tool"); buzz(20);
+  toast("撤回啦，物件放回去了");
+  if(!S.timerId && S.startedAt){ S.startedAt=Date.now()-S.elapsed*1000; startTimer(); }
+  updateStats();
+}
+function doShuffle(){
+  if(S.tools.shuffle<=0||S.over||S.gooseOut||S.flying>0) return;
+  var remaining=S.tiles.filter(function(t){return !t.removed;});
+  if(!remaining.length) return;
+  var typeCounts={};
+  remaining.forEach(function(t){ typeCounts[t.type]=(typeCounts[t.type]||0)+1; });
+  var trayCounts={};
+  S.tray.forEach(function(e){ trayCounts[e.type]=(trayCounts[e.type]||0)+1; });
+  var positions=remaining.map(function(t){return {x:t.x,y:t.y,layer:t.layer};});
+  var order=removalOrder(positions,Math.random);
+  var seq=buildSequence(typeCounts,trayCounts,S.capacity,S.level,Math.random);
+  order.forEach(function(posIdx,i){ remaining[posIdx].type=seq[i]; });
+  S.tools.shuffle--;
+  renderBoard(false);
+  remaining.forEach(function(t){
+    if(t.el){ t.el.classList.add("shuffling"); }
+  });
+  if(S.craving && !remaining.some(function(t){return t.type===S.craving;})) pickCraving(null);
+  sfx("tool"); buzz(25);
+  toast("洗牌完成，锅里物件重新排好了");
+  say("哇，锅里翻了个个儿","normal",2200);
+  updateStats();
+}
+function doSlot(){
+  if(S.tools.slot<=0||S.gooseOut) return;
+  S.tools.slot--;
+  S.capacity++;
+  S.over=false;
+  hideOverlays();
+  renderTray();
+  sfx("tool"); buzz(25);
+  toast("槽位 +1，现在有 "+S.capacity+" 格啦");
+  if(!S.timerId && S.startedAt){ S.startedAt=Date.now()-S.elapsed*1000; startTimer(); }
+  updateStats();
+}
+function doHint(){
+  if(S.over||S.gooseOut) return;
+  var free=S.tiles.filter(function(t){return !t.removed&&!isCovered(t);});
+  var trayCounts={};
+  S.tray.forEach(function(e){ trayCounts[e.type]=(trayCounts[e.type]||0)+1; });
+  var freeCounts={};
+  free.forEach(function(t){ freeCounts[t.type]=(freeCounts[t.type]||0)+1; });
+  var best=null,bestScore=-1;
+  Object.keys(freeCounts).forEach(function(type){
+    var score=(trayCounts[type]||0)*3+freeCounts[type]
+      +(type===S.craving?6:0);
+    if(score>bestScore){ bestScore=score; best=type; }
+  });
+  if(!best){ toast("没有能点的物件了"); return; }
+  free.filter(function(t){return t.type===best;}).forEach(function(t){
+    if(t.el){ t.el.classList.remove("hint"); void t.el.offsetWidth; t.el.classList.add("hint"); }
+  });
+  var need=3-(trayCounts[best]||0);
+  toast("试试「"+ITEM_BY_ID[best].name+"」"+(best===S.craving?"（它正想吃，饱食 +"+CRAVE_GAIN+"）":"（消一组饱食 +"+FEED_GAIN+"）")
+    +"：槽里已有 "+(trayCounts[best]||0)+" 个，再点 "+need+" 个就能消");
+  if(best===S.craving) say("对对对，我就想吃这个","happy",2200);
+  sfx("tool");
+}
+
+/* ================= fx ================= */
+function burst(x,y,colors,n){
+  n=n||16;
+  for(var i=0;i<n;i++){
+    var p=document.createElement("div");
+    p.className="particle";
+    var size=5+Math.random()*7;
+    p.style.width=size+"px"; p.style.height=size+"px";
+    p.style.left=x+"px"; p.style.top=y+"px";
+    p.style.background=colors[i%colors.length];
+    if(Math.random()<0.35) p.style.borderRadius="2px";
+    document.body.appendChild(p);
+    var ang=Math.random()*Math.PI*2, dist=36+Math.random()*72;
+    var dx=Math.cos(ang)*dist, dy=Math.sin(ang)*dist-30;
+    var anim=p.animate([
+      {transform:"translate(-50%,-50%) scale(1)",opacity:1},
+      {transform:"translate(calc(-50% + "+dx+"px),calc(-50% + "+(dy+70)+"px)) scale(.3) rotate("+(Math.random()*260-130)+"deg)",opacity:0}
+    ],{duration:620+Math.random()*320,easing:"cubic-bezier(.2,.8,.4,1)"});
+    (function(el,a){
+      if(a&&a.finished&&a.finished.then) a.finished.then(function(){el.remove();}).catch(function(){el.remove();});
+      else setTimeout(function(){el.remove();},950);
+    })(p,anim);
+  }
+}
+function floater(x,y,text){
+  var f=document.createElement("div");
+  f.className="floater"; f.textContent=text;
+  f.style.left=x+"px"; f.style.top=y+"px";
+  document.body.appendChild(f);
+  var anim=f.animate([
+    {transform:"translate(-50%,-50%) scale(.6)",opacity:0},
+    {transform:"translate(-50%,-90%) scale(1.12)",opacity:1,offset:0.3},
+    {transform:"translate(-50%,-190%) scale(1)",opacity:0}
+  ],{duration:1050,easing:"ease-out"});
+  if(anim&&anim.finished&&anim.finished.then) anim.finished.then(function(){f.remove();}).catch(function(){f.remove();});
+  else setTimeout(function(){f.remove();},1100);
+}
+
+/* ================= gallery ================= */
+function renderGallery(){
+  var grid=$("galleryGrid"); grid.innerHTML="";
+  var got=0;
+  SKINS.forEach(function(skin){
+    var unlocked=!!S.unlocked[skin.id];
+    if(unlocked) got++;
+    var card=document.createElement("div");
+    card.className="skin-card"+(unlocked?"":" locked");
+    card.innerHTML=gooseSVG(skin.id)
+      +'<div class="sn">'+(unlocked?skin.name:"？？？")+'</div>'
+      +'<div class="how">'+(unlocked?"已抓到 ✓":skin.how)+'</div>';
+    grid.appendChild(card);
+  });
+  $("galleryDesc").textContent="已收集 "+got+" / "+SKINS.length+" 只大鹅。"+(got===SKINS.length?"全图鉴集齐，你是抓鹅大师！":"每抓到一只，就解锁一个新皮肤。");
+}
+
+/* ================= wiring ================= */
+$("gooseBig").onclick=catchHit;
+$("gooseStage").onclick=function(e){ if(e.target!==$("gooseBig")) catchMiss(); };
+$("toolShuffle").onclick=doShuffle;
+$("toolUndo").onclick=doUndo;
+$("toolSlot").onclick=doSlot;
+$("hintBtn").onclick=doHint;
+$("restartBtn").onclick=function(){ startLevel(S.level.key==="daily"?dailyLevel():S.level); };
+$("nextBtn").onclick=function(){
+  var next=nextLevel();
+  startLevel(next||dailyLevel());
+};
+$("winReplayBtn").onclick=function(){ startLevel(S.level.key==="daily"?dailyLevel():S.level); };
+$("loseRetryBtn").onclick=function(){ startLevel(S.level.key==="daily"?dailyLevel():S.level); };
+$("reviveSlotBtn").onclick=doSlot;
+$("reviveUndoBtn").onclick=doUndo;
+$("galleryBtn").onclick=function(){ renderGallery(); $("galleryOverlay").classList.add("show"); };
+$("winGalleryBtn").onclick=function(){ hideOverlays(); renderGallery(); $("galleryOverlay").classList.add("show"); };
+$("galleryClose").onclick=function(){ $("galleryOverlay").classList.remove("show"); };
+$("galleryBackBtn").onclick=function(){ $("galleryOverlay").classList.remove("show"); };
+$("soundBtn").onclick=function(){
+  S.sound=!S.sound;
+  $("soundBtn").textContent=S.sound?"🔊":"🔇";
+  if(S.sound) sfx("tool");
+  toast(S.sound?"声音开":"声音关");
+};
+$("copyBtn").onclick=function(){
+  var skin=SKINS.filter(function(s){return s.id===S.level.skin;})[0];
+  var text="🪿 我把大鹅喂饱并抓住了！"+(S.level.key==="daily"?"每日挑战":("第"+S.level.key+"关"))+
+    "喂了 "+S.fedGroups+" 组食物，它捣乱 "+S.mischiefCount+" 次，用时 "+fmtTime(S.elapsed)+
+    "，解锁「"+skin.name+"」。你能喂饱并抓住它吗？";
+  function done(){ toast("战绩已复制，发给朋友挑战吧"); }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){ toast(text); });
+  } else toast(text);
+};
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape") hideOverlays();
+});
+
+/* ================= boot ================= */
+startLevel(LEVELS[0]);
+</script>
+</body>
+</html>
